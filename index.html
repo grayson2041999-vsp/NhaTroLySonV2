@@ -408,6 +408,10 @@ td{border-bottom:1px solid var(--line-soft)}
 .tdo-item.done .tdo-meta{color:#9ca3af}
 .tdo-del{width:36px;height:36px;flex:none;border:none;background:none;color:var(--danger);opacity:.75;border-radius:8px;padding:0;display:flex;align-items:center;justify-content:center}
 .tdo-del:active{background:var(--danger-light)}
+.tdo-del-ph{width:36px;flex:none}
+.tdo-av{flex:none;display:flex;margin-top:5px;cursor:pointer;border-radius:50%}
+.tdo-item.done .tdo-av{opacity:.45}
+.tdo-body{padding-bottom:6px}
 .tdo-empty{color:var(--muted);font-size:14px;text-align:center;padding:12px 0}
 .tdo-empty.err{color:var(--danger)}
 .tdo-dtg{width:100%;display:flex;align-items:center;gap:6px;background:none;border:none;border-top:1px dashed var(--border);color:var(--muted);font-size:13px;font-weight:600;padding:10px 2px;margin-top:4px}
@@ -1245,11 +1249,13 @@ function todoOnInput(){ const inp=document.getElementById('tdoIn'); if(!inp)retu
   const b=document.getElementById('tdoAdd'); if(b) b.disabled=!inp.value.trim();
   const c=document.getElementById('tdoCounter'); if(c){ c.textContent=n>=TODO_MAX-20?`${n}/${TODO_MAX}`:''; c.classList.toggle('full',n>=TODO_MAX); } }
 function todoItem(t){ const done=!!t.done_at;
-  const meta=done?`✓ ${esc(t.done_name||'?')} · ${todoDate(t.done_at)}`:esc(t.created_name||'?');
+  const p=(NT.profiles||[]).find(x=>x.id===t.created_by), nm=(p&&p.name)||t.created_name||'?';
+  const av=`<span class="tdo-av" title="${esc(nm)}" onclick="toast('Ghi bởi '+this.title)">${ntAvatarHtml(nm,p&&p.avatar,26,t.created_by||('nm:'+nm))}</span>`;
+  const meta=done?`<div class="tdo-meta">✓ ${esc(t.done_name||'?')} · ${todoDate(t.done_at)}</div>`:'';
   return `<li class="tdo-item${done?' done':''}">
     <button class="tdo-chk" onclick="todoToggle('${t.id}')" aria-label="${done?'Bỏ đánh dấu hoàn thành':'Đánh dấu hoàn thành'}"><span class="tdo-box">${done?TODO_CHECK:''}</span></button>
-    <div class="tdo-body"><div class="tdo-text">${esc(t.text)}</div><div class="tdo-meta">${meta}</div></div>
-    ${todoCanDel(t)?`<button class="tdo-del" onclick="todoDel('${t.id}')" aria-label="Xoá công việc"><i data-lucide="trash-2"></i></button>`:''}
+    <div class="tdo-body"><div class="tdo-text">${esc(t.text)}</div>${meta}</div>${av}
+    ${todoCanDel(t)?`<button class="tdo-del" onclick="todoDel('${t.id}')" aria-label="Xoá công việc"><i data-lucide="trash-2"></i></button>`:'<span class="tdo-del-ph"></span>'}
   </li>`; }
 function todoRenderList(){ const host=document.getElementById('tdoLists'); if(!host)return;
   const v=TODO.list.filter(t=>!TODO.pend[t.id]);
