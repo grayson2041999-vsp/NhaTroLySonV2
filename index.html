@@ -381,6 +381,43 @@ td{border-bottom:1px solid var(--line-soft)}
 .hbar>span{display:block;height:100%;border-radius:2px;background:var(--primary)}
 .hbar.done>span{background:#12855b}
 .hfoot{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+/* ===== Ghi chú công việc (trang chủ) ===== */
+.tdo-title{display:flex;align-items:center;gap:8px}
+.tdo{padding:12px 14px 4px;margin:0;border:1px solid #cfd6e0;border-radius:16px}
+.tdo-cnt{background:var(--primary);color:#fff;border-radius:999px;font-size:11.5px;font-weight:700;padding:0 7px;line-height:19px;letter-spacing:0}
+.tdo-add{display:flex;gap:8px}
+.tdo-add input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--border);border-radius:10px;outline:none;background:#fff;transition:.15s}
+.tdo-add input:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-light)}
+.tdo-plus{width:44px;height:44px;flex:none;border:none;border-radius:10px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;padding:0}
+.tdo-plus:disabled{opacity:.45}
+.tdo-plus:active{transform:scale(.95)}
+.tdo-counter{font-size:11px;color:var(--muted);text-align:right;margin:3px 52px 0 0}
+.tdo-counter:empty{display:none}
+.tdo-counter.full{color:var(--danger);font-weight:600}
+.tdo-list{list-style:none;margin:6px 0 0;padding:0}
+.tdo-item{display:flex;align-items:flex-start;gap:6px;padding:6px 0;border-top:1px solid var(--line-soft,#f0f2f5)}
+.tdo-list .tdo-item:first-child{border-top:none}
+.tdo-chk{width:36px;height:36px;flex:none;border:none;background:none;padding:0;display:flex;align-items:center;justify-content:center;margin-left:-6px}
+.tdo-box{width:22px;height:22px;border-radius:7px;border:2px solid #cbd5e1;background:#fff;color:#fff;display:flex;align-items:center;justify-content:center}
+.tdo-box svg{width:14px;height:14px}
+.tdo-item.done .tdo-box{background:var(--ok);border-color:var(--ok)}
+.tdo-body{flex:1;min-width:0;padding-top:6px}
+.tdo-text{word-break:break-word}
+.tdo-meta{font-size:12px;color:var(--muted)}
+.tdo-item.done .tdo-text{text-decoration:line-through;color:#9ca3af}
+.tdo-item.done .tdo-meta{color:#9ca3af}
+.tdo-del{width:36px;height:36px;flex:none;border:none;background:none;color:var(--danger);opacity:.75;border-radius:8px;padding:0;display:flex;align-items:center;justify-content:center}
+.tdo-del:active{background:var(--danger-light)}
+.tdo-empty{color:var(--muted);font-size:14px;text-align:center;padding:12px 0}
+.tdo-empty.err{color:var(--danger)}
+.tdo-dtg{width:100%;display:flex;align-items:center;gap:6px;background:none;border:none;border-top:1px dashed var(--border);color:var(--muted);font-size:13px;font-weight:600;padding:10px 2px;margin-top:4px}
+.tdo-dtg .tdo-ok{color:var(--ok);display:flex}
+.tdo-dtg .tdo-ok svg{width:15px;height:15px}
+.tdo-dtg svg.lucide{transition:transform .2s}
+.tdo-dtg.open svg.lucide{transform:rotate(180deg)}
+.tdo-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#111827;color:#fff;padding:8px 10px 8px 18px;border-radius:12px;z-index:510;opacity:0;pointer-events:none;transition:.25s;font-size:14px;display:flex;align-items:center;gap:12px;white-space:nowrap}
+.tdo-toast.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+.tdo-toast button{background:none;border:none;color:#93c5fd;font-weight:700;padding:6px 8px}
 </style>
 </head>
 <body>
@@ -1122,6 +1159,7 @@ function roomSummary(h){
   return [tro?tro+' phòng trọ':'',ktx?ktx+' phòng KTX':''].filter(Boolean).join(' · ')||'chưa có phòng';
 }
 function renderEntry(c){
+  TODO.refocus=!!(document.activeElement&&document.activeElement.id==='tdoIn');
   const houses=STORE.houses();const am=STORE.activeMonth();
   const st={};let sRev=0,sCost=0,sPaid=0,sTot=0;
   houses.forEach(h=>{const x=houseStats(h,am);st[h.id]=x;sRev+=x.revenue;sCost+=x.cost;sPaid+=x.paid;sTot+=x.total;});
@@ -1141,7 +1179,9 @@ function renderEntry(c){
          <div class="muted" style="font-size:13.5px;margin-top:6px">Chọn tháng để xem doanh thu, chi phí và tiến độ thu.</div></div>`;
   c.innerHTML=`${board}
     <div class="sectitle">Nhà đang quản lý</div>
-    <div id="houseList" class="hlist"></div>`;
+    <div id="houseList" class="hlist"></div>
+    <div id="todoBox"></div>`;
+  todoMount();
   const list=$('#houseList',c);
   if(!houses.length){
     list.innerHTML=`<div class="empty"><div class="ic"><i data-lucide="house"></i></div>Chưa có nhà nào.<br>
@@ -1170,6 +1210,117 @@ function renderEntry(c){
       </button>`;}).join('');
   }
 }
+
+/* ---------- GHI CHÚ CÔNG VIỆC (trang chủ, dưới danh sách nhà) ---------- */
+const TODO_MAX=150, TODO_KEEP_DONE=10;
+const TODO_CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+const TODO={list:[],loaded:false,err:'',draft:'',pend:{},undoId:null,showDone:false,refocus:false,loadT:null,rt:false};
+try{ TODO.showDone=localStorage.getItem('nt_tasks_showDone')==='1'; }catch(e){}
+try{ const c=JSON.parse(localStorage.getItem('nt_tasks_cache')||'null'); if(Array.isArray(c)) TODO.list=c; }catch(e){}
+function todoSaveCache(){ try{ localStorage.setItem('nt_tasks_cache',JSON.stringify(TODO.list)); }catch(e){} }
+function todoUuid(){ if(window.crypto&&crypto.randomUUID) return crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16);}); }
+function todoDate(iso){ if(!iso)return ''; const d=new Date(iso), p=n=>String(n).padStart(2,'0');
+  return p(d.getDate())+'/'+p(d.getMonth()+1)+(d.getFullYear()!==new Date().getFullYear()?'/'+String(d.getFullYear()).slice(2):''); }
+function todoCanDel(t){ return !!NT.user&&(t.created_by===NT.user.id||NT.user.role==='admin'); }
+function todoTrim(){ const done=TODO.list.filter(t=>t.done_at).sort((a,b)=>new Date(b.done_at)-new Date(a.done_at));
+  const drop=new Set(done.slice(TODO_KEEP_DONE).map(t=>t.id)); if(drop.size) TODO.list=TODO.list.filter(t=>!drop.has(t.id)); }
+
+/* khung nhập + danh sách, gọi từ renderEntry */
+function todoMount(){ const box=document.getElementById('todoBox'); if(!box)return;
+  if(!NT.user){ box.innerHTML=''; return; }
+  box.innerHTML=`<div class="sectitle tdo-title">Công việc <span class="tdo-cnt" id="tdoCnt"></span></div>
+    <div class="card tdo">
+    <div class="tdo-add"><input id="tdoIn" maxlength="${TODO_MAX}" placeholder="Thêm công việc…" autocomplete="off" enterkeyhint="done">
+      <button class="tdo-plus" id="tdoAdd" aria-label="Thêm công việc" onclick="todoAdd()"><i data-lucide="plus"></i></button></div>
+    <div class="tdo-counter" id="tdoCounter"></div>
+    <div id="tdoLists"></div></div>`;
+  const inp=document.getElementById('tdoIn'); inp.value=TODO.draft;
+  inp.addEventListener('input',todoOnInput);
+  inp.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){ e.preventDefault(); todoAdd(); } });
+  todoOnInput(); todoRenderList();
+  if(TODO.refocus){ TODO.refocus=false; try{ inp.focus({preventScroll:true}); inp.setSelectionRange(inp.value.length,inp.value.length); }catch(e){} }
+}
+function todoOnInput(){ const inp=document.getElementById('tdoIn'); if(!inp)return; TODO.draft=inp.value; const n=inp.value.length;
+  const b=document.getElementById('tdoAdd'); if(b) b.disabled=!inp.value.trim();
+  const c=document.getElementById('tdoCounter'); if(c){ c.textContent=n>=TODO_MAX-20?`${n}/${TODO_MAX}`:''; c.classList.toggle('full',n>=TODO_MAX); } }
+function todoItem(t){ const done=!!t.done_at;
+  const meta=done?`✓ ${esc(t.done_name||'?')} · ${todoDate(t.done_at)}`:esc(t.created_name||'?');
+  return `<li class="tdo-item${done?' done':''}">
+    <button class="tdo-chk" onclick="todoToggle('${t.id}')" aria-label="${done?'Bỏ đánh dấu hoàn thành':'Đánh dấu hoàn thành'}"><span class="tdo-box">${done?TODO_CHECK:''}</span></button>
+    <div class="tdo-body"><div class="tdo-text">${esc(t.text)}</div><div class="tdo-meta">${meta}</div></div>
+    ${todoCanDel(t)?`<button class="tdo-del" onclick="todoDel('${t.id}')" aria-label="Xoá công việc"><i data-lucide="trash-2"></i></button>`:''}
+  </li>`; }
+function todoRenderList(){ const host=document.getElementById('tdoLists'); if(!host)return;
+  const v=TODO.list.filter(t=>!TODO.pend[t.id]);
+  const open=v.filter(t=>!t.done_at).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  const done=v.filter(t=>t.done_at).sort((a,b)=>new Date(b.done_at)-new Date(a.done_at)).slice(0,TODO_KEEP_DONE);
+  const cnt=document.getElementById('tdoCnt'); if(cnt){ cnt.textContent=open.length; cnt.style.display=open.length?'':'none'; }
+  let h='';
+  if(TODO.err&&!TODO.list.length) h=`<div class="tdo-empty err">${esc(TODO.err)}</div>`;
+  else if(!TODO.loaded&&!TODO.list.length) h=`<div class="tdo-empty">Đang tải…</div>`;
+  else h=open.length?`<ul class="tdo-list">${open.map(todoItem).join('')}</ul>`:`<div class="tdo-empty">Chưa có công việc nào cần làm.</div>`;
+  if(done.length) h+=`<button class="tdo-dtg${TODO.showDone?' open':''}" onclick="todoToggleDone()"><span class="tdo-ok">${TODO_CHECK}</span>Đã hoàn thành (${done.length}/${TODO_KEEP_DONE})<span style="flex:1"></span><i data-lucide="chevron-down"></i></button>`
+    +(TODO.showDone?`<ul class="tdo-list">${done.map(todoItem).join('')}</ul>`:'');
+  host.innerHTML=h; }
+function todoToggleDone(){ TODO.showDone=!TODO.showDone; try{ localStorage.setItem('nt_tasks_showDone',TODO.showDone?'1':'0'); }catch(e){} todoRenderList(); }
+
+/* tải từ Supabase */
+async function todoLoad(){ if(!NT.user)return;
+  try{
+    const {data,error}=await SB.from('nt_tasks').select('id,text,created_by,created_name,created_at,done_by,done_name,done_at').order('created_at',{ascending:false}).limit(500);
+    if(error)throw error;
+    TODO.list=data||[]; TODO.err=''; todoSaveCache();
+  }catch(e){ console.warn('nt_tasks',e); const m=String((e&&(e.message||e.code))||'');
+    TODO.err=/nt_tasks|42P01|PGRST205|does not exist/.test(m)?'Chưa tạo bảng công việc (nt_tasks) trên Supabase.':'Không tải được danh sách công việc.'; }
+  TODO.loaded=true; todoRenderList(); }
+function todoScheduleLoad(){ clearTimeout(TODO.loadT); TODO.loadT=setTimeout(todoLoad,500); }
+function todoStartRealtime(){ if(!NT.user||TODO.rt)return; TODO.rt=true;
+  try{ SB.channel('nt_tasks_'+NT.user.id).on('postgres_changes',{event:'*',schema:'public',table:'nt_tasks'},todoScheduleLoad).subscribe(); }
+  catch(e){ console.warn('tasks realtime',e); } }
+
+/* thêm */
+async function todoAdd(){ const inp=document.getElementById('tdoIn'); if(!inp||!NT.user)return;
+  const text=inp.value.trim().slice(0,TODO_MAX); if(!text)return;
+  const t={id:todoUuid(),text,created_by:NT.user.id,created_name:NT.user.name,created_at:new Date().toISOString(),done_by:null,done_name:null,done_at:null};
+  TODO.list.unshift(t); inp.value=''; todoOnInput(); todoRenderList(); inp.focus();
+  const {error}=await SB.from('nt_tasks').insert({id:t.id,text});
+  if(error){ console.warn(error); TODO.list=TODO.list.filter(x=>x.id!==t.id); todoRenderList();
+    const i2=document.getElementById('tdoIn'); if(i2&&!i2.value){ i2.value=text; todoOnInput(); }
+    toast('Không thêm được công việc','err'); }
+  else todoSaveCache(); }
+
+/* tích / bỏ tích hoàn thành (ai cũng được) */
+async function todoToggle(id){ const t=TODO.list.find(x=>x.id===id); if(!t||!NT.user)return;
+  const prev={done_at:t.done_at,done_by:t.done_by,done_name:t.done_name};
+  if(t.done_at){ t.done_at=null; t.done_by=null; t.done_name=null; }
+  else{ t.done_at=new Date().toISOString(); t.done_by=NT.user.id; t.done_name=NT.user.name; }
+  todoRenderList();
+  const {error}=await SB.from('nt_tasks').update({done_at:t.done_at}).eq('id',id);
+  if(error){ console.warn(error); Object.assign(t,prev); todoRenderList(); toast('Không cập nhật được công việc','err'); }
+  else{ todoTrim(); todoSaveCache(); todoRenderList(); } }
+
+/* xoá (người tạo hoặc admin) — có 4 giây để hoàn tác */
+function todoDel(id){ const t=TODO.list.find(x=>x.id===id); if(!t||!todoCanDel(t))return;
+  if(TODO.undoId&&TODO.pend[TODO.undoId]) todoCommitDel(TODO.undoId);
+  TODO.pend[id]=setTimeout(()=>todoCommitDel(id),4000); TODO.undoId=id;
+  todoRenderList(); todoUndoToast(true); }
+async function todoCommitDel(id){ if(!TODO.pend[id])return; clearTimeout(TODO.pend[id]); delete TODO.pend[id];
+  if(TODO.undoId===id){ TODO.undoId=null; todoUndoToast(false); }
+  const {data,error}=await SB.from('nt_tasks').delete().eq('id',id).select('id');
+  if(error||!data||!data.length){ if(error)console.warn(error); await todoLoad();
+    if(TODO.list.some(x=>x.id===id)) toast('Không xoá được công việc này','err'); return; }
+  TODO.list=TODO.list.filter(x=>x.id!==id); todoSaveCache(); todoRenderList(); }
+function todoUndo(){ const id=TODO.undoId; if(id&&TODO.pend[id]){ clearTimeout(TODO.pend[id]); delete TODO.pend[id]; }
+  TODO.undoId=null; todoUndoToast(false); todoRenderList(); }
+function todoUndoToast(show){ let el=document.getElementById('tdoToast');
+  if(!el){ el=document.createElement('div'); el.id='tdoToast'; el.className='tdo-toast';
+    el.innerHTML='<span>Đã xoá công việc</span><button onclick="todoUndo()">Hoàn tác</button>'; document.body.appendChild(el); }
+  el.classList.toggle('show',!!show); }
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='hidden'){ Object.keys(TODO.pend).forEach(todoCommitDel); } /* đóng app -> xoá luôn */
+  else if(NT.user){ todoLoad(); }
+});
 
 /* ---------- SYSTEM ---------- */
 function renderSystem(c){const houses=STORE.houses();const am=STORE.activeMonth();
@@ -2997,6 +3148,7 @@ async function ntAfterLogin(){
   if(ok)toast('Đã tải dữ liệu','ok');
   try{purgeEndedContracts();render();}catch(e){}
   ntStartRealtime();
+  todoLoad(); todoStartRealtime();
 }
 
 /* ---------- Tải toàn bộ dữ liệu từ Supabase -> cấu trúc lồng nhau ---------- */
