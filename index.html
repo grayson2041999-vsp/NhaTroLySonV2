@@ -497,7 +497,7 @@ body{font-weight:500}
 }
 @media(max-width:899px){
   #kpiDue,.deskonly{display:none!important}
-  .fin-on .fab{display:none} /* điện thoại: nút + ở thanh dưới đã làm việc này */
+  .fab{display:none} /* điện thoại: nút + ở thanh dưới đã làm việc này */
   .bnav-on .content{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
   .bnav-on .toast,.bnav-on .tdo-toast{bottom:calc(104px + env(safe-area-inset-bottom))}
 }
@@ -524,6 +524,9 @@ body{font-weight:500}
 .kflow{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:4px}.kflow .ist{font-size:13px;font-weight:600}.kflow .ist svg.lucide{width:15px;height:15px}
 .rcard .rno{font-size:20px;line-height:1.2}.rcard .rst{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:22px}
 .rfil .ist{color:inherit}
+.rhrow{display:flex;align-items:center;justify-content:space-between;gap:10px}.rhrow b{font-size:16px;color:var(--text)}
+.mrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}
+.stat .names .ist{vertical-align:-3px;margin-right:2px}
 .rfil{display:flex;gap:8px;overflow-x:auto;margin-bottom:4px;scrollbar-width:none}
 .rfil button{flex:none;min-height:44px;padding:0 14px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--muted);font:inherit;font-size:14px;font-weight:600}
 .rfil button[aria-pressed=true]{background:var(--primary-light);border-color:var(--primary);color:var(--primary-dark)}
@@ -1246,7 +1249,7 @@ function renderTopbar(){const tb=$('#topbar');const bell=bellBtn();
       <button class="btn deskonly" onclick="openQuickAdd()"><i data-lucide="plus"></i> Thu chi</button>${bell}
       <button class="avatarbtn" aria-label="Tài khoản" onclick="openSync()">${av}</button>`;}
   else if(APP.screen==='system'){tb.classList.add('plain');tb.innerHTML=`<button class="iconbtn" aria-label="Quay lại" onclick="goEntry()"><i data-lucide="chevron-left"></i></button>
-    <div class="ttl">Quản lý hệ thống<div class="sub">Thêm / chỉnh / xoá nhà</div></div>${bell}`;}
+    <div class="ttl">Quản lý hệ thống</div>${bell}`;}
   else if(APP.screen==='house'){const h=STORE.house(APP.houseId);tb.classList.add('plain');
     tb.innerHTML=`<button class="iconbtn" aria-label="Quay lại" onclick="goEntry()"><i data-lucide="chevron-left"></i></button>
       <div class="ttl"><span class="deskonly">${esc(h?h.name:'')}</span><select class="hswitch" aria-label="Đổi nhà" onchange="switchHouse(this.value)">${STORE.houses().map(x=>`<option value="${x.id}" ${x.id===APP.houseId?'selected':''}>${esc(x.name)}</option>`).join('')}</select><div class="sub">${esc(h?h.address:'')}</div></div>${bell}`;}
@@ -1267,9 +1270,13 @@ function curHouseId(){const has=id=>id&&STORE.house(id);
   return (APP.screen==='house'&&has(APP.houseId)&&APP.houseId)||(has(APP.dashHouse)&&APP.dashHouse)||(has(APP.lastHouse)&&APP.lastHouse)||((STORE.houses()[0]||{}).id||'');}
 function goHouseTab(tab){const id=curHouseId();if(!id){goSystem();toast('Thêm nhà trước đã');return;}closeModal();enterHouse(id);if(tab!=='doanhthu')setTab(tab);}
 function switchHouse(id){const t=APP.tab;enterHouse(id);setTab(t);}
-/* Trên màn Thu chi, nút + mở thẳng form của mục đang xem; nơi khác thì hỏi muốn thêm gì */
+/* Nút + mở thẳng form của mục đang xem; ở Tổng quan, Phòng và các mục khác thì hỏi muốn thêm gì */
 function navPlus(){
-  if(APP.screen==='house'&&(APP.tab==='doanhthu'||APP.tab==='chiphi')&&STORE.activeMonth()){financeForm(APP.tab==='chiphi'?'chi':'thu');return;}
+  if(APP.screen==='system'){houseForm();return;}
+  if(APP.screen==='house'){
+    if((APP.tab==='doanhthu'||APP.tab==='chiphi')&&STORE.activeMonth()){financeForm(APP.tab==='chiphi'?'chi':'thu');return;}
+    if(APP.tab==='hopdong'){chooseContractType();return;}
+    if(APP.tab==='thongke'&&APP.tkView==='thietbi'){deviceForm();return;}}
   openQuickAdd();}
 function openQuickAdd(){const hs=STORE.houses();const id=curHouseId();
   if(!id){goSystem();toast('Thêm nhà trước đã');return;}
@@ -1373,6 +1380,10 @@ function roomSummary(h){
 const DASH_SOON_DAYS=30;
 /* Trạng thái bằng icon + số; nghĩa đầy đủ nằm ở title (rê chuột) và aria-label (trình đọc màn hình) */
 function ist(cls,icon,label,text){return `<span class="ist ${cls}" role="img" title="${esc(label)}" aria-label="${esc(label)}"><i data-lucide="${icon}"></i>${text===undefined?'':esc(text)}</span>`;}
+/* Số phòng theo loại: cửa = phòng trọ, giường = phòng KTX */
+function istRooms(h){return [['TRO','door-closed','phòng trọ'],['KTX','bed-double','phòng KTX']].map(([k,ic,l])=>{const n=(h.rooms||[]).filter(r=>r.type===k).length;return n?ist('',ic,n+' '+l,n):'';}).join('');}
+/* Đầu nhóm phòng trong bảng */
+function istRoomHead(name,right){return `<tr class="roomhead"><td colspan="3"><div class="rhrow"><b aria-label="Phòng ${esc(name)}">${esc(name)}</b>${right||''}</div></td></tr>`;}
 function istDue(d){return d<0?ist('bad','calendar-x','Hợp đồng quá hạn '+(-d)+' ngày','−'+(-d)):ist('warn','calendar-clock',d===0?'Hợp đồng hết hạn hôm nay':'Hợp đồng còn '+d+' ngày',d);}
 function istPaid(owe,label){return owe?ist('warn','circle-alert',label||owe+' chưa đóng',owe):ist('ok','circle-check','Đã đóng đủ');}
 const istNone=(label)=>`<div class="dempty">${ist('ok','circle-check',label)}</div>`;
@@ -1458,7 +1469,7 @@ function renderEntry(c){
       return `<button class="hitem" type="button" onclick="enterHouse('${h.id}')">
         <div class="nm">${esc(h.name)}</div>
         <div class="hprofit ${hp>=0?'pos':'neg'}">${profitVi(hp)}<span class="u">₫</span></div>
-        <div class="hrooms" style="display:flex;justify-content:center;gap:14px">${[['TRO','door-closed','phòng trọ'],['KTX','bed-double','phòng KTX']].map(([k,ic,l])=>{const n=(h.rooms||[]).filter(r=>r.type===k).length;return n?ist('',ic,n+' '+l,n):'';}).join('')}</div>
+        <div class="hrooms" style="display:flex;justify-content:center;gap:14px">${istRooms(h)}</div>
         <div class="flow">
           <div class="f in" title="Doanh thu"><span class="ic"><i data-lucide="arrow-down-left"></i></span><span class="n">${numVi(x.revenue)} ₫</span></div>
           <div class="sep"></div>
@@ -1587,11 +1598,11 @@ document.addEventListener('visibilitychange',function(){
 function renderSystem(c){const houses=STORE.houses();const am=STORE.activeMonth();
   c.innerHTML=`
     <div class="stat">
-      <div class="row1"><span class="lbl">Tháng đang thao tác</span></div>
+      <div class="row1"><span class="lbl">Tháng</span></div>
       <div class="dfilter" style="margin:4px 0 0"><button onclick="pickActiveMonth()" aria-label="Đổi tháng thao tác">${am?esc(isoToMy(am)):'Chọn tháng'}<i data-lucide="chevron-down"></i></button></div>
-      <div class="hint">Mọi khoản thu / chi sẽ được nhập vào tháng này.</div>
+      
     </div>
-    <div class="sectitle">Danh sách nhà</div>
+    <div class="sectitle">Nhà</div>
     <div id="sysList" class="hlist"></div>
     <div class="sectitle">Khoá tháng${am?` · ${esc(isoToMy(am))}`:''}</div>
     <div id="lockList" class="hlist"></div>
@@ -1606,7 +1617,7 @@ function renderSystem(c){const houses=STORE.houses();const am=STORE.activeMonth(
         ${isAdmin()?`<button class="iact danger" title="Xoá nhà" aria-label="Xoá" onclick="confirmDeleteHouse('${h.id}')"><i data-lucide="trash-2"></i></button>`:''}
       </div>
     </div>
-    <div class="srow-meta">${esc(roomSummary(h))}${(h.contractStart||h.contractEnd)?` · HĐ ${fmtMonthVi(h.contractStart)} – ${fmtMonthVi(h.contractEnd)}`:''}${imgHas(h.manager&&h.manager.signature)?' · <span style="color:var(--ok-ink)">đã ký QL</span>':''}</div>
+    <div class="srow-meta mrow">${istRooms(h)}${(h.contractStart||h.contractEnd)?ist('','calendar-range','Thời hạn hợp đồng thuê nhà',(isoToMy(h.contractStart)||'…')+' – '+(isoToMy(h.contractEnd)||'…')):''}${imgHas(h.manager&&h.manager.signature)?ist('ok','pen-line','Người quản lý đã ký'):''}</div>
   </div>`).join(''):`<div class="empty"><div class="ic"><i data-lucide="house"></i></div>Chưa có nhà nào.</div>`;
   const lb=$('#lockList',c);
   lb.innerHTML=!am?`<div class="hint" style="margin:0 2px">Hãy chọn tháng ở trên.</div>`
@@ -1614,10 +1625,10 @@ function renderSystem(c){const houses=STORE.houses();const am=STORE.activeMonth(
     :houses.map(h=>{const locked=(h.lockedMonths||[]).includes(am);
       return `<div class="srow"><div class="srow-top">
         <div class="srow-id"><div class="nm" style="font-size:16px">${esc(h.name)}</div>
-          <div class="ad">${locked?'Đã khoá — không sửa được thu chi':'Đang mở — vẫn nhập được thu chi'}</div></div>
+</div>
         <div class="srow-act">${locked
-          ?(isAdmin()?`<button class="iact ok" title="Mở khoá" aria-label="Mở khoá" onclick="unlockMonth('${h.id}')"><i data-lucide="lock-open"></i></button>`:'<span class="badge danger">Đã khoá</span>')
-          :`<button class="iact" title="Khoá tháng" aria-label="Khoá tháng" onclick="lockMonth('${h.id}')"><i data-lucide="lock"></i></button>`}</div>
+          ?ist('bad','lock','Đã khoá, không sửa được thu chi')+(isAdmin()?` <button class="btn sec sm" onclick="unlockMonth('${h.id}')"><i data-lucide="lock-open"></i>Mở</button>`:'')
+          :`<button class="btn sec sm" aria-label="Khoá tháng ${esc(h.name)}" onclick="lockMonth('${h.id}')"><i data-lucide="lock"></i>Khoá</button>`}</div>
       </div></div>`;}).join(''));
 }
 /* Xem thông tin nhà (chỉ đọc) */
@@ -1892,12 +1903,12 @@ function renderEndedContracts(box){
     return `<div class="card" style="margin-bottom:10px">
       <div style="display:flex;justify-content:space-between;gap:8px">
         <div style="font-weight:700;min-width:0">${esc(ctMainName(ct)||'—')}</div>
-        <span class="badge ${ct.type==='KTX'?'ktx':'tro'}" style="white-space:nowrap">${ct.type==='KTX'?'KTX':'Trọ'} · Phòng ${esc(rn)}</span>
+        <span class="badge ${ct.type==='KTX'?'ktx':'tro'}" style="white-space:nowrap"><i data-lucide="${ct.type==='KTX'?'bed-double':'door-closed'}" aria-label="${ct.type==='KTX'?'KTX':'Phòng trọ'}"></i> ${esc(rn)}</span>
       </div>
-      <div class="muted" style="font-size:13px;margin-top:4px">Kết thúc: <b>${esc(fmtDateVi(ct.endedAt))}</b>${ct.endedBy?' · '+esc(ct.endedBy):''}</div>
-      <div style="font-size:14px;margin-top:4px;white-space:pre-wrap">Lý do: ${esc(ct.endReason||'—')}</div>
+      <div class="muted" style="font-size:13px;margin-top:4px"><i data-lucide="calendar-x" aria-label="Kết thúc"></i> <b>${esc(isoToDmy(String(ct.endedAt||'').slice(0,10))||'—')}</b>${ct.endedBy?' · '+esc(ct.endedBy):''}</div>
+      <div style="font-size:14px;margin-top:4px;white-space:pre-wrap">${esc(ct.endReason||'—')}</div>
     </div>`;}).join('');
-  box.innerHTML=`<div class="muted" style="margin-bottom:10px">${esc(h.name)} · <b>${ended.length}</b> hợp đồng đã kết thúc <span style="font-size:12px">(tự xoá sau ${ENDED_KEEP_MONTHS} tháng)</span></div>${rows}`;
+  box.innerHTML=`<div class="muted" style="margin-bottom:10px">${ist('','archive',ended.length+' hợp đồng đã kết thúc',ended.length)} <span style="font-size:13px">&nbsp;Tự xoá sau ${ENDED_KEEP_MONTHS} tháng</span></div>${rows}`;
 }
 /* ---------- Dòng tiền (theo nhà): bảng thu/chi theo tháng + biểu đồ lợi nhuận ---------- */
 function getCashflow(h){h.cashflow=h.cashflow||[];return h.cashflow;}
@@ -1925,29 +1936,25 @@ function renderCashFlow(box){
       <div class="hlist">${desc.map(r=>{const p=(Number(r.revenue)||0)-(Number(r.cost)||0);const open=(APP.cfOpen===r.id);
         return `<div class="srow" onclick="setCfOpen('${r.id}')" style="cursor:pointer">
           <div class="srow-top">
-            <div class="srow-id"><div class="nm" style="font-size:16px">Tháng ${esc(isoToMy(r.month))}</div></div>
+            <div class="srow-id"><div class="nm" style="font-size:16px">${esc(isoToMy(r.month))}</div></div>
             <div class="cfp ${p>=0?'pos':'neg'}">${p>=0?'+':'−'}${numVi(Math.abs(p))} ₫</div>
           </div>
-          <div class="srow-meta" style="display:flex;gap:14px">
-            <span>Thu <b style="color:var(--text)">${numVi(r.revenue)}</b></span>
-            <span>Chi <b style="color:var(--text)">${numVi(r.cost)}</b></span>
-          </div>
+          <div class="srow-meta mrow">${istFlow(r.revenue,r.cost)}</div>
           ${open?`<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">
             <button class="iact" title="Sửa tháng này" aria-label="Sửa" onclick="event.stopPropagation();cfForm('${r.id}')"><i data-lucide="pencil"></i></button>
             <button class="iact danger" title="Xoá tháng này" aria-label="Xoá" onclick="event.stopPropagation();cfDelete('${r.id}')"><i data-lucide="trash-2"></i></button></div>`:''}
         </div>`;}).join('')}</div>`;
   }else{
-    rows=`<div class="empty"><div class="ic"><i data-lucide="trending-up"></i></div>Chưa có dữ liệu dòng tiền.<br>Bấm “Thêm tháng” hoặc “Tự động điền tháng đã chốt”.</div>`;
+    rows=`<div class="empty"><div class="ic"><i data-lucide="trending-up"></i></div>Chưa có dữ liệu</div>`;
   }
   box.innerHTML=`
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-      <button class="btn sm" onclick="cfForm()"><i data-lucide="plus"></i> Thêm tháng</button>
+      <button class="btn sm" onclick="cfForm()"><i data-lucide="plus"></i> Tháng</button>
       <button class="btn sm sec" onclick="cfAutoFill()"><i data-lucide="zap"></i> Điền tháng đã chốt${lockedCount?` (${lockedCount})`:''}</button>
     </div>
     ${cf.length?`<div class="card" style="margin-bottom:12px">
        <div style="font-weight:700;margin-bottom:8px">Lợi nhuận luỹ kế</div>
        ${profitChartSVG(cf)}
-       <div class="hint" style="margin-top:6px"><b style="color:#16a34a">▬</b> Lợi nhuận cộng dồn qua các tháng</div>
      </div>`:''}
     ${rows}`;
 }
@@ -2034,13 +2041,12 @@ function renderCCCD(box){
   let rows='';
   roomNames.forEach(rn=>{
     const list=byRoom[rn].sort((a,b)=>a.name.localeCompare(b.name,'vi'));
-    rows+=`<tr class="roomhead"><td colspan="3"><i data-lucide="house"></i> Phòng ${esc(rn)} — ${list.length} khách</td></tr>`;
-    list.forEach((v,i)=>{const cell=v.src?`<img src="${v.src}" style="height:48px;border-radius:6px;border:1px solid var(--border);cursor:pointer" onclick="viewImg(this.src)">`:`<span class="badge danger">Chưa nhập</span>`;
+    rows+=istRoomHead(rn,ist('','users',list.length+' khách',list.length));
+    list.forEach((v,i)=>{const cell=v.src?`<img src="${v.src}" style="height:48px;border-radius:6px;border:1px solid var(--border);cursor:pointer" onclick="viewImg(this.src)">`:`${ist('bad','image-off','Chưa có ảnh CCCD')}`;
       rows+=`<tr><td>${i+1}</td><td>${esc(v.name)}</td><td>${cell}</td></tr>`;});
   });
-  box.innerHTML=`<div class="muted" style="margin-bottom:10px">${esc(h.name)} · Tổng: <b>${total}</b> khách${missing?` · <b style="color:var(--danger)">${missing}</b> chưa có ảnh CCCD`:''}</div>
-    <div class="tablewrap"><table class="stat-table stat-cccd">
-      <thead><tr><th>STT</th><th>Họ và tên</th><th>Ảnh CCCD</th></tr></thead>
+  box.innerHTML=`<div class="mrow" style="margin-bottom:10px">${ist('','users',total+' khách',total)}${missing?ist('bad','image-off',missing+' khách chưa có ảnh CCCD',missing):''}</div>
+    <div class="tablewrap"><table class="stat-table stat-cccd"><colgroup><col style="width:38px"><col><col style="width:104px"></colgroup>
       <tbody>${rows}</tbody></table></div>`;
 }
 /* Thống kê xe của NHÀ ĐANG MỞ; nhóm theo phòng; bỏ qua khách không nhập biển số */
@@ -2056,17 +2062,16 @@ function renderVehicles(box){
       if(q&&!((cu.name||'').toLowerCase().includes(q)||bs.toLowerCase().includes(q)))return;
       (byRoom[roomName]=byRoom[roomName]||[]).push({name:cu.name||'—',bienso:bs});total++;});
   });
-  if(!total){box.innerHTML=`<div class="empty"><div class="ic"><i data-lucide="car"></i></div>${q?'Không tìm thấy xe phù hợp.':'Nhà này chưa có xe nào được khai báo.<br>Biển số xe được nhập ở từng khách trong hợp đồng.'}</div>`;return;}
+  if(!total){box.innerHTML=`<div class="empty"><div class="ic"><i data-lucide="car"></i></div>${q?'Không tìm thấy xe phù hợp.':'Chưa có xe'}</div>`;return;}
   const roomNames=Object.keys(byRoom).sort((a,b)=>a.localeCompare(b,'vi',{numeric:true}));
   let rows='';
   roomNames.forEach(rn=>{
     const list=byRoom[rn].sort((a,b)=>a.name.localeCompare(b.name,'vi'));
-    rows+=`<tr class="roomhead"><td colspan="3"><i data-lucide="house"></i> Phòng ${esc(rn)} — ${list.length} xe</td></tr>`;
+    rows+=istRoomHead(rn,ist('','car',list.length+' xe',list.length));
     list.forEach((v,i)=>{rows+=`<tr><td>${i+1}</td><td>${esc(v.name)}</td><td>${esc(v.bienso)}</td></tr>`;});
   });
-  box.innerHTML=`<div class="muted" style="margin-bottom:10px">${esc(h.name)} · Tổng: <b>${total}</b> xe</div>
-    <div class="tablewrap"><table class="stat-table stat-xe">
-      <thead><tr><th>STT</th><th>Họ và tên</th><th>Biển số xe</th></tr></thead>
+  box.innerHTML=`<div class="mrow" style="margin-bottom:10px">${ist('','car',total+' xe',total)}</div>
+    <div class="tablewrap"><table class="stat-table stat-xe"><colgroup><col style="width:38px"><col><col style="width:124px"></colgroup>
       <tbody>${rows}</tbody></table></div>`;
 }
 
@@ -2074,7 +2079,7 @@ function renderVehicles(box){
 function renderTabHopDong(c,h){
   c.innerHTML=`
     <div class="searchrow">
-      <div class="field" style="margin:0;flex:1"><input id="hdSearch" placeholder="Tìm theo tên · CCCD · SĐT" value="${esc(APP.hdSearch||'')}" oninput="APP.hdSearch=this.value;renderContractTable(document.getElementById('hdBody'),STORE.house(APP.houseId))"></div>
+      <div class="field" style="margin:0;flex:1"><input id="hdSearch" placeholder="Tên, CCCD, SĐT" aria-label="Tìm theo tên, CCCD, SĐT" value="${esc(APP.hdSearch||'')}" oninput="APP.hdSearch=this.value;renderContractTable(document.getElementById('hdBody'),STORE.house(APP.houseId))"></div>
       <button class="iact excel" title="Xuất danh sách cư dân ra Excel" aria-label="Xuất danh sách cư dân ra Excel" onclick="exportResidentsXlsx()"><i data-lucide="file-spreadsheet"></i></button>
     </div>
     <div id="hdBody"></div>
@@ -2082,9 +2087,9 @@ function renderTabHopDong(c,h){
   renderContractTable($('#hdBody',c),h);
 }
 function chooseContractType(){openModal({title:'Thêm hợp đồng',
-  bodyHTML:`<p class="muted" style="margin-top:0">Chọn loại hợp đồng:</p>
-    <button class="btn lg block" style="margin-bottom:10px;background:var(--ktx)" onclick="contractForm('KTX')"><i data-lucide="bed-double"></i> Hợp đồng KTX</button>
-    <button class="btn lg block" style="background:var(--tro)" onclick="contractForm('TRO')"><i data-lucide="house"></i> Hợp đồng phòng trọ</button>`});}
+  bodyHTML:`
+    <button class="btn lg block" style="margin-bottom:10px;background:var(--ktx)" onclick="contractForm('KTX')"><i data-lucide="bed-double"></i> KTX</button>
+    <button class="btn lg block" style="background:var(--tro)" onclick="contractForm('TRO')"><i data-lucide="door-closed"></i> Phòng trọ</button>`});}
 
 function setHdOpen(key){APP.hdOpen=(APP.hdOpen===key?'':key);renderContractTable(document.getElementById('hdBody'),STORE.house(APP.houseId));}
 function renderContractTable(box,h){
@@ -2105,23 +2110,21 @@ function renderContractTable(box,h){
       <td class="c-stt">${idx+1}</td><td>${esc(p.name)}</td><td class="c-phone">${esc(p.phone||'—')}</td></tr>`+
       (open?`<tr class="finact"><td class="c-stt"></td><td colspan="2" style="padding-top:2px"><div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
         <button class="btn sec sm" onclick="event.stopPropagation();showPersonInfo('${p.ctId}')"><i data-lucide="eye"></i> Xem</button>
-        <button class="btn sm" onclick="event.stopPropagation();contractForm('${p.type}','${p.ctId}')"><i data-lucide="pencil"></i> Sửa</button>
-        <button class="btn ok sm" onclick="event.stopPropagation();exportContractPdf('${p.ctId}')"><i data-lucide="file-text"></i> PDF</button>
+        <button class="btn sec sm" onclick="event.stopPropagation();contractForm('${p.type}','${p.ctId}')"><i data-lucide="pencil"></i> Sửa</button>
+        <button class="btn sec sm" onclick="event.stopPropagation();exportContractPdf('${p.ctId}')"><i data-lucide="file-text"></i> PDF</button>
         <button class="btn danger sm" onclick="event.stopPropagation();deleteContract('${p.ctId}')"><i data-lucide="trash-2"></i> Xoá</button>
       </div></td></tr>`:'');}).join('');
   rooms.forEach(room=>{const all=(byRoomId[room.id]||[]);const list=all.filter(match);
     if(q && !list.length)return;
-    const typeLbl=room.type==='KTX'?'KTX':'Trọ';
-    const occ=all.length?(room.maxPeople?(all.length+'/'+room.maxPeople+' người'):(all.length+' người')):'trống';
-    rows+=`<tr class="roomhead"><td colspan="3"><i data-lucide="house"></i> Phòng ${esc(room.name)} · ${typeLbl} · ${occ}</td></tr>`;
-    if(!all.length){ if(!q)rows+=`<tr><td class="c-stt"></td><td colspan="2" class="muted" style="font-size:13px">Phòng trống</td></tr>`; }
+    const over=Number(room.maxPeople)&&all.length>Number(room.maxPeople);
+    rows+=istRoomHead(room.name,ist(over?'bad':'',room.type==='KTX'?'bed-double':'door-closed',(room.type==='KTX'?'KTX':'Phòng trọ')+', '+all.length+' người'+(room.maxPeople?' trên '+room.maxPeople+' chỗ':''),all.length+(room.maxPeople?'/'+room.maxPeople:'')));
+    if(!all.length){ /* phòng trống: dòng đầu nhóm 0/n đã đủ rõ */ }
     else rows+=renderPeopleRows(list);
   });
   const orphan=[];Object.keys(byRoomId).forEach(rid=>{if(!roomIds.has(rid))byRoomId[rid].forEach(p=>{if(match(p))orphan.push(p);});});
-  if(orphan.length){rows+=`<tr class="roomhead"><td colspan="3"><i data-lucide="house"></i> (Phòng đã xoá)</td></tr>`+renderPeopleRows(orphan);}
-  box.innerHTML=`<div class="muted" style="margin-bottom:10px">Tổng: <b>${totalPeople}</b> người · <b>${contracts.length}</b> hợp đồng${q?` · lọc "<b>${esc(q)}</b>"`:''}</div>
-    <div class="tablewrap"><table class="hd-table"><thead><tr><th class="c-stt">No</th><th>Họ và tên</th><th class="c-phone">SĐT</th></tr></thead>
-    <tbody>${rows||`<tr><td colspan="3" class="muted" style="text-align:center;padding:16px">Không tìm thấy khách phù hợp</td></tr>`}</tbody></table></div>`;
+  if(orphan.length){rows+=istRoomHead('Phòng đã xoá')+renderPeopleRows(orphan);}
+  box.innerHTML=`<div class="mrow" style="margin-bottom:10px">${ist('','users',totalPeople+' người',totalPeople)}${ist('','file-text',contracts.length+' hợp đồng',contracts.length)}</div>
+    <div class="tablewrap"><table class="hd-table"><colgroup><col style="width:38px"><col><col style="width:124px"></colgroup>    <tbody>${rows||`<tr><td colspan="3" class="muted" style="text-align:center;padding:16px">Không tìm thấy khách phù hợp</td></tr>`}</tbody></table></div>`;
 }
 
 function imgsRow(p){
@@ -2134,7 +2137,7 @@ function showPersonInfo(ctId){
   const mgrSig=ct.managerSignature&&imgHas(ct.managerSignature)?ct.managerSignature:(h.manager&&h.manager.signature);
   const mgrBlock=imgHas(mgrSig)?`<div class="sectitle">Chữ ký người quản lý</div><div style="text-align:center"><img class="docthumb" style="height:90px;width:auto" src="${imgSrc(mgrSig)}" onclick="viewImg(this.src)"></div>`:'';
   if(ct.type==='KTX'){const c=ct.customer,g=ct.guardian;
-    html=`<button class="btn ok block" style="margin-bottom:12px" onclick="exportContractPdf('${ct.id}')"><i data-lucide="file-text"></i> Xuất hợp đồng (PDF) & chia sẻ</button>
+    html=`<button class="btn ok block" style="margin-bottom:12px" onclick="exportContractPdf('${ct.id}')"><i data-lucide="file-text"></i> PDF</button>
       <span class="badge ktx">Hợp đồng KTX</span>
       <div class="sectitle">Khách thuê</div>${kv('Họ và tên',c.name)}${kv('Ngày sinh',fmtDateVi(c.dob))}${kv('Số điện thoại',c.phone)}${kv('Số CCCD',c.cccd)}${kv('Biển số xe',c.bienso)}
       ${imgsRow(c)}
@@ -2142,7 +2145,7 @@ function showPersonInfo(ctId){
       <div class="sectitle">Thuê</div>${kv('Phòng',room?room.name:'—')}${kv('Thời hạn',fmtDateVi(ct.rentStart)+' → '+fmtDateVi(ct.rentEnd))}${kv('Tiền giường/tháng',money(ct.pricePerBed))}
       ${mgrBlock}`;
   }else{
-    html=`<button class="btn ok block" style="margin-bottom:12px" onclick="exportContractPdf('${ct.id}')"><i data-lucide="file-text"></i> Xuất hợp đồng (PDF) & chia sẻ</button>
+    html=`<button class="btn ok block" style="margin-bottom:12px" onclick="exportContractPdf('${ct.id}')"><i data-lucide="file-text"></i> PDF</button>
       <span class="badge tro">Hợp đồng phòng trọ</span>
       <div class="sectitle">Phòng &amp; thời hạn</div>${kv('Phòng',room?room.name:'—')}${kv('Thời hạn',fmtDateVi(ct.rentStart)+' → '+fmtDateVi(ct.rentEnd))}
       <div class="sectitle">Đơn giá</div>${kv('Tiền phòng/tháng',money(ct.pricePerRoom))}${kv('Tiền nước/người',money(ct.waterPerPerson))}${kv('Tiền dịch vụ/người',money(ct.servicePerPerson))}${kv('Tiền xe/xe',money(ct.vehiclePerVehicle))}${kv('Tiền điện/kWh',money(ct.electricPerKwh))}
@@ -2418,9 +2421,9 @@ function renderFinanceTab(c,h,kind){
     if(targets.length){
       const paid=targets.length-remain.length;
       const pct=Math.round(paid/targets.length*100);
-      prog=`<div class="prog"><div class="t">Tiến độ thu<b>${paid}/${targets.length}</b></div>
+      prog=`<div class="prog"><div class="t"><b title="Số khách và phòng đã đóng">${paid}/${targets.length}</b></div>
         <div class="hbar${remain.length?'':' done'}" style="margin-top:0"><span style="width:${pct}%"></span></div></div>
-        <div class="names">${remain.length?('Chưa đóng: '+remain.map(t=>esc(t.short)).join(' · ')):'Đã thu đủ tất cả đối tượng trong tháng.'}</div>`;
+        <div class="names">${remain.length?(ist('warn','circle-alert','Chưa đóng: '+remain.length,remain.length)+' '+remain.map(t=>esc(t.short)).join(' · ')):ist('ok','circle-check','Đã thu đủ')}</div>`;
     }
   }
   let rows='';
@@ -2436,17 +2439,17 @@ function renderFinanceTab(c,h,kind){
           <td class="c-money">${money(e.amount)}</td></tr>${(open&&!locked)?`<tr class="finact"><td colspan="3" style="padding-top:2px"><div style="display:flex;gap:10px;justify-content:flex-end">
             <button class="iact" title="Sửa khoản này" aria-label="Sửa" onclick="event.stopPropagation();financeForm('${kind}','${e.id}')"><i data-lucide="pencil"></i></button>
             <button class="iact danger" title="Xoá khoản này" aria-label="Xoá" onclick="event.stopPropagation();deleteFinance('${e.id}')"><i data-lucide="trash-2"></i></button></div></td></tr>`:''}`;}).join('')}</tbody></table></div>`;
-  } else { rows=`<div class="empty"><div class="ic"><i data-lucide="${kind==='thu'?'wallet':'receipt'}"></i></div>${fp?`Không có khoản ${title.toLowerCase()} nào do <b>${esc(fp)}</b> nhập.`:`Chưa có khoản ${title.toLowerCase()} nào trong tháng này.`}</div>`; }
+  } else { rows=`<div class="empty"><div class="ic"><i data-lucide="${kind==='thu'?'wallet':'receipt'}"></i></div>${fp?'Không có khoản nào':'Chưa có khoản nào'}</div>`; }
   const lockCtl=locked
-    ? `<span class="badge danger">Đã khoá</span>${isAdmin()?` <button class="iact ok" title="Mở khoá tháng" aria-label="Mở khoá tháng" onclick="unlockMonthThenRender('${h.id}')"><i data-lucide="lock-open"></i></button>`:''}`
+    ? `${ist('bad','lock','Đã khoá tháng')}${isAdmin()?` <button class="iact ok" title="Mở khoá tháng" aria-label="Mở khoá tháng" onclick="unlockMonthThenRender('${h.id}')"><i data-lucide="lock-open"></i></button>`:''}`
     : `<button class="iact" title="Khoá tháng" aria-label="Khoá tháng" onclick="lockMonth('${h.id}')"><i data-lucide="lock"></i></button>`;
   c.innerHTML=`
     <div class="stat">
-      <div class="row1"><span class="lbl">${title} · tháng ${esc(isoToMy(am))}</span>
+      <div class="row1"><span class="lbl">${title} · ${esc(isoToMy(am))}</span>
         <span class="right">${lockCtl}</span></div>
       <div class="big">${numVi(total)}<span class="u">₫</span></div>
-      <div class="muted" style="font-size:13px;margin-top:3px">${list.length} khoản${fp?'':''}</div>
-      ${fp?`<div style="margin-top:8px"><span class="badge ok">Lọc: ${esc(fp)}</span> <button class="linkbtn" onclick="clearFinFilter()">Bỏ lọc</button></div>`:''}
+      <div style="margin-top:4px">${ist('','receipt',list.length+' khoản',list.length)}</div>
+      ${fp?`<div style="margin-top:8px"><button class="btn sec sm" aria-label="Bỏ lọc ${esc(fp)}" onclick="clearFinFilter()"><i data-lucide="filter-x"></i>${esc(fp)}</button></div>`:''}
       ${prog}
     </div>
     ${rows}
@@ -2707,16 +2710,12 @@ function renderTabThietBi(c,h){
   h.devices=h.devices||[];
   const devs=h.devices.slice().sort((a,b)=>{const oa=deviceOverdue(a)?0:1,ob=deviceOverdue(b)?0:1;if(oa!==ob)return oa-ob;return _monthsSince(deviceLastTs(b))-_monthsSince(deviceLastTs(a));});
   const grandTotal=devs.reduce((s,d)=>s+deviceLogCost(d),0);
-  let body=`<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-      <div><div style="font-weight:700">Thiết bị</div>
-        <div class="muted" style="font-size:13px">${devs.length} thiết bị · Tổng chi phí: <b>${money(grandTotal)}</b></div></div>
-    </div>
+  let body=`<div class="mrow" style="margin-bottom:12px">${ist('','wrench',devs.length+' thiết bị',devs.length)}${ist('','receipt','Tổng chi phí bảo dưỡng',money(grandTotal))}</div>
     <button class="fab" title="Thêm thiết bị" aria-label="Thêm thiết bị" onclick="deviceForm()"><i data-lucide="plus"></i></button>`;
-  if(!devs.length){ body+=`<div class="empty"><div class="ic"><i data-lucide="wrench"></i></div>Chưa có thiết bị nào.</div>`; c.innerHTML=body; return; }
+  if(!devs.length){ body+=`<div class="empty"><div class="ic"><i data-lucide="wrench"></i></div>Chưa có thiết bị</div>`; c.innerHTML=body; return; }
   devs.forEach(d=>{
     const open=(APP.devOpen===d.id);const lastTs=deviceLastTs(d);const overdue=deviceOverdue(d);const cyc=Number(d.cycleMonths)||0;const cnt=(d.logs||[]).length;const tot=deviceLogCost(d);
-    const lastLine=lastTs?`Bảo dưỡng gần nhất: ${isoToDmy(lastTs)}`:'Chưa bảo dưỡng lần nào';
-    const badge=overdue?` <span class="badge warn">Đến hạn</span>`:'';
+    const lastLine=ist(overdue?'warn':'','calendar-check',overdue?'Đến hạn bảo dưỡng':'Bảo dưỡng gần nhất',lastTs?isoToDmy(lastTs):'—');
     let expanded='';
     if(open){
       const logs=(d.logs||[]).slice().sort((a,b)=>String(b.ts||'').localeCompare(String(a.ts||'')));
@@ -2731,22 +2730,21 @@ function renderTabThietBi(c,h){
               (lo?`<tr class="finact"><td colspan="3" style="padding-top:2px"><div style="display:flex;gap:8px;justify-content:flex-end">
                 <button class="btn sec sm" onclick="event.stopPropagation();deviceLogForm('${d.id}','${l.id}')"><i data-lucide="pencil"></i> Sửa</button>
                 <button class="btn danger sm" onclick="event.stopPropagation();deleteDeviceLog('${d.id}','${l.id}')"><i data-lucide="trash-2"></i> Xoá</button></div></td></tr>`:'');}).join('')}</tbody></table></div>`;
-      } else { logHtml=`<div class="muted" style="font-size:13px;margin-top:8px">Chưa có lịch sử bảo dưỡng.</div>`; }
+      } else { logHtml=`<div class="muted" style="font-size:13px;margin-top:8px">Chưa bảo dưỡng</div>`; }
       expanded=`<div onclick="event.stopPropagation()" style="margin-top:10px;border-top:1px solid var(--border);padding-top:10px">
         ${d.info?`<div class="muted" style="font-size:13px;white-space:pre-wrap;margin-bottom:6px">${esc(d.info)}</div>`:''}
         ${logHtml}
-        <button class="btn sec sm block" style="margin-top:10px" onclick="deviceLogForm('${d.id}')"><i data-lucide="plus"></i> Thêm bảo dưỡng</button>
-        <div class="row" style="margin-top:8px"><button class="btn sec sm" onclick="deviceForm('${d.id}')"><i data-lucide="pencil"></i> Sửa thiết bị</button>
+        <button class="btn sec sm block" style="margin-top:10px" onclick="deviceLogForm('${d.id}')"><i data-lucide="plus"></i> Bảo dưỡng</button>
+        <div class="row" style="margin-top:8px"><button class="btn sec sm" onclick="deviceForm('${d.id}')"><i data-lucide="pencil"></i> Sửa</button>
           <button class="btn danger sm" onclick="deleteDevice('${d.id}')"><i data-lucide="trash-2"></i> Xoá</button></div>
       </div>`;
     }
     body+=`<div class="card" style="margin-bottom:10px;cursor:pointer" onclick="setDevOpen('${d.id}')">
       <div style="display:flex;align-items:center;gap:10px">
-        <i data-lucide="wrench" style="color:var(--primary)"></i>
+        <i data-lucide="${overdue?'circle-alert':'wrench'}" style="color:var(${overdue?'--warn-ink':'--muted'})" aria-label="${overdue?'Đến hạn bảo dưỡng':'Thiết bị'}"></i>
         <div style="flex:1;min-width:0">
           <div style="font-weight:700">${esc(d.name||'')}</div>
-          <div style="margin-top:2px;font-weight:700;color:${overdue?'#b45309':'var(--text)'}">${lastLine}${badge}</div>
-          <div class="muted" style="font-size:12px;margin-top:2px">${cnt} lần · ${money(tot)}${cyc?` · chu kỳ ${cyc} ngày`:''}</div>
+          <div class="mrow" style="margin-top:4px">${lastLine}${cyc?ist('','repeat','Chu kỳ '+cyc+' ngày',cyc):''}${cnt?ist('','receipt',cnt+' lần bảo dưỡng',money(tot)):''}</div>
         </div>
         <i data-lucide="${open?'chevron-up':'chevron-down'}" style="color:var(--muted)"></i>
       </div>${expanded}</div>`;
@@ -2847,7 +2845,7 @@ function qtSettle(items){
 function renderTabQuyetToan(c,h){
   const months=qtAvailableMonths(h);
   if(!months.length){
-    c.innerHTML=`<div class="placeholder-tab"><div class="ic"><i data-lucide="bar-chart-3"></i></div><h2 style="margin:0 0 6px">Quyết toán</h2><p>Chưa có khoản thu/chi nào để quyết toán.</p></div>`;return;
+    c.innerHTML=`<div class="placeholder-tab"><div class="ic"><i data-lucide="bar-chart-3"></i></div><h2 style="margin:0 0 6px">Quyết toán</h2><p>Chưa có thu chi</p></div>`;return;
   }
   let month=APP.qtMonth;
   if(!month||months.indexOf(month)<0)month=qtLatestLocked(h)||months[0];
@@ -2871,8 +2869,8 @@ function renderTabQuyetToan(c,h){
   parts.forEach(p=>{p.net=p.thu-p.chi;p.bal=p.net-target;});
   const tx=qtSettle(parts.map(p=>({name:p.name,bal:p.bal})));
 
-  const monthOpts=months.map(m=>`<option value="${m}" ${m===month?'selected':''}>tháng ${esc(isoToMy(m))}${(h.lockedMonths||[]).includes(m)?' 🔒':''}</option>`).join('');
-  const lockBadge=locked?`<span class="badge"><i data-lucide="lock"></i> Đã khoá</span>`:`<span class="badge danger">Chưa khoá</span>`;
+  const monthOpts=months.map(m=>`<option value="${m}" ${m===month?'selected':''}>${esc(isoToMy(m))}${(h.lockedMonths||[]).includes(m)?' 🔒':''}</option>`).join('');
+  const lockBadge=locked?ist('ok','lock','Tháng đã khoá, số liệu đã chốt'):ist('warn','lock-open','Tháng chưa khoá, số liệu còn thay đổi','Chưa chốt');
   const partRows=parts.map(p=>{
     const pc=personColor(p.id);
     const cls=p.bal>0.5?'warn':(p.bal<-0.5?'ok':'zero');
@@ -2885,38 +2883,30 @@ function renderTabQuyetToan(c,h){
       <div class="prow-kv">
         <div><span>Thu</span><b>${numVi(p.thu)}</b></div>
         <div><span>Chi</span><b>${numVi(p.chi)}</b></div>
-        <div><span>Lãi ròng</span><b>${numVi(p.net)}</b></div>
+        <div><span>Đang giữ</span><b>${profitVi(p.net)}</b></div>
       </div></div>`;
   }).join('');
   const nameCol={};parts.forEach(p=>{nameCol[p.name]=personColor(p.id).bar;});
   const txHTML=tx.length?tx.map(t=>`<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px">
-      <div><b style="color:${nameCol[t.from]||'inherit'}">${esc(t.from)}</b> &nbsp;→&nbsp; <b style="color:${nameCol[t.to]||'inherit'}">${esc(t.to)}</b></div>
+      <div><b style="color:${nameCol[t.from]||'inherit'}">${esc(t.from)}</b> <i data-lucide="arrow-right" aria-label="chuyển cho"></i> <b style="color:${nameCol[t.to]||'inherit'}">${esc(t.to)}</b></div>
       <div style="font-weight:800;font-size:17px">${money(t.amt)}</div></div>`).join('')
-    :`<div class="empty"><div class="ic"><i data-lucide="check-circle-2"></i></div>Đã cân bằng — không cần chuyển tiền.</div>`;
+    :`<div class="empty"><div class="ic"><i data-lucide="check-circle-2"></i></div>Đã cân bằng</div>`;
 
   c.innerHTML=`
-    <div class="card" style="display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px">
-      <div class="field" style="margin:0;flex:1;min-width:160px"><label style="font-size:13px">Tháng quyết toán</label>
-        <select onchange="setQtMonth(this.value)">${monthOpts}</select></div>
-      <div style="padding-bottom:6px">${lockBadge}</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px">
+      <div class="field" style="margin:0;flex:1;max-width:220px"><select aria-label="Tháng quyết toán" onchange="setQtMonth(this.value)">${monthOpts}</select></div>
+      ${lockBadge}
     </div>
-    ${locked?'':`<div class="names" style="margin:-4px 2px 12px;color:var(--warn-ink)">Tháng này chưa khoá — số liệu còn có thể thay đổi.</div>`}
     <div class="stat">
-      <div class="row1"><span class="lbl">Lợi nhuận tháng ${esc(isoToMy(month))}</span></div>
+      <div class="row1"><span class="lbl">Lợi nhuận</span></div>
       <div class="big ${profit>=0?'pos':'neg'}">${numVi(profit)}<span class="u">₫</span></div>
-      <div class="split">
-        <div class="s"><div class="k">Doanh thu</div><div class="v">${numVi(revenue)} ₫</div></div>
-        <div class="sep"></div>
-        <div class="s"><div class="k">Chi phí</div><div class="v">${numVi(cost)} ₫</div></div>
-      </div>
-      <div class="names">Chia đều ${N} người · mỗi người <b>${money(Math.round(target))}</b></div>
+      <div class="kflow">${istFlow(revenue,cost)}</div>
+      <div class="names mrow">${ist('','users','Chia đều '+N+' người','÷ '+N)}<b style="color:var(--text)" title="Mỗi người">= ${money(Math.round(target))}</b></div>
     </div>
     <div class="card" style="margin-bottom:12px">
-      <div style="font-weight:700;margin-bottom:8px">Chi tiết theo người</div>
       <div class="plist">${partRows}</div>
-      <div class="hint" style="margin-top:10px">Số bên phải là chênh lệch so với phần chia đều. <b style="color:var(--warn-ink)">+</b> đang giữ dư → chuyển bớt cho người khác. <b style="color:var(--ok-ink)">−</b> được nhận về.</div>
     </div>
-    <div style="font-weight:700;margin:6px 0 8px">Bù trừ & chuyển tiền</div>
+    <div style="font-weight:700;margin:6px 0 8px">Chuyển tiền</div>
     ${txHTML}`;
 }
 
