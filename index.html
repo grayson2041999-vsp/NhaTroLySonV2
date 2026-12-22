@@ -173,11 +173,6 @@ tr:last-child td{border-bottom:none}
   .fin-table .c-act{width:54px}
   /* cột Đối tượng / Nội dung (.c-obj) tự nhận phần rộng còn lại */
   /* ===== Bảng Thống kê (Quản lý xe / CCCD): hiện đủ 3 cột, không cuộn ngang ===== */
-  .stat-table{min-width:0;width:100%;table-layout:fixed}
-  .stat-table th,.stat-table td{padding:8px 6px;word-break:break-word}
-  .stat-table th:nth-child(1),.stat-table td:nth-child(1){width:30px;text-align:center;padding-left:2px;padding-right:2px}
-  .stat-xe th:nth-child(3),.stat-xe td:nth-child(3){width:104px;white-space:nowrap}
-  .stat-cccd th:nth-child(3),.stat-cccd td:nth-child(3){width:90px}
   /* cột Họ và tên (giữa) tự nhận phần còn lại */
   /* ===== Bảng lịch sử bảo dưỡng (tab Thiết bị) ===== */
   .dev-table th,.dev-table td{padding:7px 6px;word-break:break-word;font-size:13px;vertical-align:top}
@@ -522,6 +517,18 @@ body{font-weight:500}
 .kflow{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:4px}.kflow .ist{font-size:13px;font-weight:600}.kflow .ist svg.lucide{width:15px;height:15px}
 .rcard .rno{font-size:20px;line-height:1.2}.rcard .rst{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:22px}
 .rfil .ist{color:inherit}
+.rfil .ist.bad{color:var(--danger)}
+.tknav{display:flex;gap:4px;background:var(--surface-2);border-radius:10px;padding:4px;margin-bottom:12px}
+.tknav button{flex:1;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:7px;background:none;color:var(--muted);font:inherit;font-weight:700;white-space:nowrap}
+.tknav button[aria-pressed=true]{flex:2 0 auto;padding:0 12px;background:#fff;color:var(--primary-dark)}
+.tktile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;min-width:0;padding:14px 12px;border:1px solid var(--border);border-radius:14px;background:#fff;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.tktile .l{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--muted)}.tktile .l svg.lucide{width:16px;height:16px;flex:none}
+.tktile b{font-size:22px;font-variant-numeric:tabular-nums}.tktile b.pos{color:var(--ok-ink)}.tktile b.neg{color:var(--danger)}
+.tktile .sub{display:flex;flex-wrap:wrap;gap:4px 12px}
+.tkbig{padding:16px;margin-bottom:12px}.tkbig b{font-size:28px}.tkbig b small{font-size:15px}.tkbig>svg{width:100%;height:72px;margin-top:8px}
+.tktiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kh-table{width:100%;min-width:0;table-layout:fixed}.kh-table td{word-break:break-word;vertical-align:middle}.kh-table td:last-child:not([colspan]){padding:0 4px;text-align:center}
+.khb{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:0;background:none;color:var(--muted);cursor:pointer}.khb.bad{color:var(--danger)}
 .rhrow{display:flex;align-items:center;justify-content:space-between;gap:10px}.rhrow b{font-size:16px;color:var(--text)}
 .mrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}
 .stat .names .ist{vertical-align:-3px;margin-right:2px}
@@ -1866,28 +1873,48 @@ function renderHouse(c){const h=STORE.house(APP.houseId);if(!h){goEntry();return
 }
 
 /* ---------- TAB THỐNG KÊ ---------- */
-function setTkView(v){APP.tkView=v;APP.tkSearch='';APP.cfOpen='';APP.devOpen='';APP.devLogOpen='';render();}
+function setTkView(v){APP.tkView=v;APP.tkSearch='';APP.khFilter='';APP.cfOpen='';APP.devOpen='';APP.devLogOpen='';render();}
 function renderTkBody(){const box=document.getElementById('tkBody');if(!box)return;const h=STORE.house(APP.houseId);
   if(APP.tkView==='dongtien')renderCashFlow(box);
-  else if(APP.tkView==='cccd')renderCCCD(box);
   else if(APP.tkView==='thietbi')renderTabThietBi(box,h);
   else if(APP.tkView==='ketthuc')renderEndedContracts(box);
-  else renderVehicles(box);
+  else renderGuests(box);
 }
+const TK_ITEMS=[['','Tổng hợp','layout-grid'],['dongtien','Dòng tiền','trending-up'],['khach','Khách','users'],['thietbi','Thiết bị','wrench'],['ketthuc','Đã kết thúc','archive']];
 function renderTabThongKe(c){
-  const items=[['dongtien','Dòng tiền','trending-up'],['xe','Quản lý xe','car'],['cccd','CCCD','contact'],['thietbi','Thiết bị','wrench'],['ketthuc','Đã kết thúc','archive']];
-  if(!APP.tkView){
-    c.innerHTML=`<div class="editboxes">${items.map(([k,l,ic])=>`<button class="ebox" onclick="setTkView('${k}')"><i data-lucide="${ic}"></i><span>${l}</span></button>`).join('')}</div>`;
-    return;
-  }
-  const cur=items.find(x=>x[0]===APP.tkView)||items[1];
-  const needSearch=['xe','cccd','ketthuc'].includes(APP.tkView);
-  const ph=APP.tkView==='xe'?'Tìm theo tên · biển số':'Tìm theo tên';
-  c.innerHTML=`<button class="btn sec sm" style="margin-bottom:12px" onclick="setTkView('')"><i data-lucide="chevron-left"></i> Thống kê</button>
-    <div style="font-weight:700;margin-bottom:10px">${esc(cur[1])}</div>
-    ${needSearch?`<div class="field" style="margin-bottom:10px"><input id="tkSearch" value="${esc(APP.tkSearch||'')}" placeholder="${ph}" oninput="APP.tkSearch=this.value;renderTkBody()"></div>`:''}
+  if(!APP.tkView){renderTkHome(c,STORE.house(APP.houseId));return;}
+  const needSearch=['khach','ketthuc'].includes(APP.tkView);
+  const ph=APP.tkView==='khach'?'Tên, biển số':'Tên';
+  c.innerHTML=`<div class="tknav" role="group" aria-label="Mục thống kê">${TK_ITEMS.map(([k,l,ic])=>`<button aria-pressed="${APP.tkView===k}" title="${l}" aria-label="${l}" onclick="setTkView('${k}')"><i data-lucide="${ic}"></i>${APP.tkView===k?`<span>${l}</span>`:''}</button>`).join('')}</div>
+    ${needSearch?`<div class="field" style="margin-bottom:10px"><input id="tkSearch" value="${esc(APP.tkSearch||'')}" placeholder="${ph}" aria-label="Tìm theo ${ph.toLowerCase()}" oninput="APP.tkSearch=this.value;renderTkBody()"></div>`:''}
     <div id="tkBody"></div>`;
   renderTkBody();
+}
+/* Trang đầu Thống kê: số liệu của từng mục, chỗ cần chú ý mới có màu */
+function renderTkHome(c,h){
+  const cf=cfRows(h);const profit=cf.reduce((s,r)=>s+(Number(r.revenue)||0)-(Number(r.cost)||0),0);
+  const diff=cf.filter(r=>r.fin).length;
+  const g=guestList(h),xe=g.filter(x=>x.bienso).length,thieu=g.filter(x=>!x.photo).length;
+  const devs=h.devices||[],due=devs.filter(deviceOverdue).length;
+  const ended=(h.contracts||[]).filter(isEnded).length;
+  const tile=(k,ic,l,n,sub)=>`<button class="tktile" onclick="setTkView('${k}')"><span class="l"><i data-lucide="${ic}"></i>${l}</span><b>${n}</b>${sub?`<span class="sub">${sub}</span>`:''}</button>`;
+  c.innerHTML=`<button class="tktile tkbig" onclick="setTkView('dongtien')">
+      <span class="l"><i data-lucide="trending-up"></i>Dòng tiền${diff?ist('warn','circle-alert',diff+' tháng lệch với Thu chi',diff):''}</span>
+      <b class="${profit>=0?'pos':'neg'}">${profitVi(profit)}<small> ₫</small></b>
+      ${cf.length?`<span class="sub">${ist('','calendar','Luỹ kế '+cf.length+' tháng',cf.length+' tháng')}</span>${cfSpark(cf)}`:''}
+    </button>
+    <div class="tktiles">
+      ${tile('khach','users','Khách',g.length,(xe?ist('','car',xe+' xe',xe):'')+(thieu?ist('bad','image-off',thieu+' khách thiếu ảnh CCCD',thieu):''))}
+      ${tile('thietbi','wrench','Thiết bị',devs.length,due?ist('warn','circle-alert',due+' thiết bị đến hạn bảo dưỡng',due):'')}
+      ${tile('ketthuc','archive','Kết thúc',ended,'')}
+    </div>`;
+}
+function cfSpark(cf){
+  let cum=0;const v=cf.map(r=>cum+=(Number(r.revenue)||0)-(Number(r.cost)||0));if(v.length<2)return '';
+  const max=Math.max(0,...v),min=Math.min(0,...v),d=(max-min)||1;
+  const pt=v.map((n,i)=>(300*i/(v.length-1)).toFixed(1)+','+(4+52*(1-(n-min)/d)).toFixed(1)).join(' ');
+  const z=(4+52*(1-(0-min)/d)).toFixed(1),col=cum>=0?'#16a34a':'#b42318';
+  return `<svg viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><polygon fill="${col}" fill-opacity=".1" points="0,${z} ${pt} 300,${z}"/><polyline fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke" points="${pt}"/></svg>`;
 }
 /* Thống kê hợp đồng đã kết thúc (lưu tối đa 6 tháng kể từ ngày kết thúc) */
 function renderEndedContracts(box){
@@ -1910,15 +1937,23 @@ function renderEndedContracts(box){
 }
 /* ---------- Dòng tiền (theo nhà): bảng thu/chi theo tháng + biểu đồ lợi nhuận ---------- */
 function getCashflow(h){h.cashflow=h.cashflow||[];return h.cashflow;}
-function cfSorted(h){return getCashflow(h).slice().sort((a,b)=>a.month<b.month?-1:(a.month>b.month?1:0));}
+/* Bảng Dòng tiền để hiển thị. Tháng đã khoá mà chưa có dòng nhập tay thì tính thẳng từ Thu chi (auto), nên luôn khớp và không cần lưu.
+   Tháng có dòng đã lưu thì giữ nguyên; nếu lệch với Thu chi thì kèm fin để người dùng tự chọn. */
+function cfRows(h){
+  const sum={};(h.finance||[]).forEach(e=>{const x=sum[e.month]=sum[e.month]||{revenue:0,cost:0};const v=Number(e.amount)||0;if(e.kind==='thu')x.revenue+=v;else if(e.kind==='chi')x.cost+=v;});
+  const locked=new Set(h.lockedMonths||[]);const have=new Set();
+  const rows=getCashflow(h).map(r=>{have.add(r.month);const f=locked.has(r.month)&&sum[r.month];
+    return f&&(f.revenue!==(Number(r.revenue)||0)||f.cost!==(Number(r.cost)||0))?Object.assign({},r,{fin:f}):r;});
+  locked.forEach(m=>{if(!have.has(m)&&sum[m])rows.push({id:'auto-'+m,month:m,revenue:sum[m].revenue,cost:sum[m].cost,auto:true});});
+  return rows.sort((a,b)=>a.month<b.month?-1:(a.month>b.month?1:0));
+}
 function setCfOpen(id){APP.cfOpen=(APP.cfOpen===id?'':id);renderTkBody();}
 function renderCashFlow(box){
   const h=STORE.house(APP.houseId);if(!h){box.innerHTML='';return;}
-  const cf=cfSorted(h);
+  const cf=cfRows(h);
   const totRev=cf.reduce((s,r)=>s+(Number(r.revenue)||0),0);
   const totCost=cf.reduce((s,r)=>s+(Number(r.cost)||0),0);
   const totProfit=totRev-totCost;
-  const lockedCount=(h.lockedMonths||[]).length;
   let rows;
   if(cf.length){
     const desc=cf.slice().reverse(); /* mới nhất -> cũ nhất */
@@ -1932,13 +1967,14 @@ function renderCashFlow(box){
         </div>
       </div>
       <div class="hlist">${desc.map(r=>{const p=(Number(r.revenue)||0)-(Number(r.cost)||0);const open=(APP.cfOpen===r.id);
-        return `<div class="srow" onclick="setCfOpen('${r.id}')" style="cursor:pointer">
+        return `<div class="srow"${r.auto?'':` onclick="setCfOpen('${r.id}')" style="cursor:pointer"`}>
           <div class="srow-top">
-            <div class="srow-id"><div class="nm" style="font-size:16px">${esc(isoToMy(r.month))}</div></div>
+            <div class="srow-id"><div class="nm" style="font-size:16px;display:flex;align-items:center;gap:8px">${esc(isoToMy(r.month))}${r.auto?ist('','lock','Tự lấy từ Thu chi đã khoá'):''}${r.fin?ist('warn','circle-alert','Lệch với Thu chi'):''}</div></div>
             <div class="cfp ${p>=0?'pos':'neg'}">${p>=0?'+':'−'}${numVi(Math.abs(p))} ₫</div>
           </div>
           <div class="srow-meta mrow">${istFlow(r.revenue,r.cost)}</div>
           ${open?`<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">
+            ${r.fin?`<button class="btn sec sm" style="margin-right:auto" onclick="event.stopPropagation();cfUseFinance('${r.id}')"><i data-lucide="refresh-cw"></i> Lấy số Thu chi</button>`:''}
             <button class="iact" title="Sửa tháng này" aria-label="Sửa" onclick="event.stopPropagation();cfForm('${r.id}')"><i data-lucide="pencil"></i></button>
             <button class="iact danger" title="Xoá tháng này" aria-label="Xoá" onclick="event.stopPropagation();cfDelete('${r.id}')"><i data-lucide="trash-2"></i></button></div>`:''}
         </div>`;}).join('')}</div>`;
@@ -1948,7 +1984,6 @@ function renderCashFlow(box){
   box.innerHTML=`
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
       <button class="btn sm" onclick="cfForm()"><i data-lucide="plus"></i> Tháng</button>
-      <button class="btn sm sec" onclick="cfAutoFill()"><i data-lucide="zap"></i> Điền tháng đã chốt${lockedCount?` (${lockedCount})`:''}</button>
     </div>
     ${cf.length?`<div class="card" style="margin-bottom:12px">
        <div style="font-weight:700;margin-bottom:8px">Lợi nhuận luỹ kế</div>
@@ -1976,28 +2011,22 @@ function cfSave(id,editing){
   const h=STORE.house(APP.houseId);const cf=getCashflow(h);
   const mIso=myToIso($('#cfMonth').value);
   if(mIso===null||!mIso){toast('Tháng/năm không hợp lệ (MM/YYYY)','err');return;}
-  if(cf.find(x=>x.month===mIso&&x.id!==id)){toast('Tháng này đã có trong bảng','err');return;}
+  if(cfRows(h).find(x=>x.month===mIso&&x.id!==id)){toast('Tháng này đã có trong bảng','err');return;}
   const rec={id:id,month:mIso,revenue:unmask($('#cfRev').value),cost:unmask($('#cfCost').value)};
   const idx=cf.findIndex(x=>x.id===id);
   if(idx>=0)cf[idx]=rec;else cf.push(rec);
   STORE.save();enqueueHouseUpsert(h.id);closeModal();toast('Đã lưu','ok');render();
 }
 function cfDelete(id){const h=STORE.house(APP.houseId);h.cashflow=getCashflow(h).filter(x=>x.id!==id);STORE.save();enqueueHouseUpsert(h.id);toast('Đã xoá','ok');render();}
-function cfAutoFill(){
-  const h=STORE.house(APP.houseId);const cf=getCashflow(h);
-  const locked=(h.lockedMonths||[]).slice();
-  if(!locked.length){toast('Chưa có tháng nào được khoá','err');return;}
-  let n=0;
-  locked.forEach(m=>{
-    let rev=0,cost=0;
-    (h.finance||[]).forEach(e=>{if(e.month===m){if(e.kind==='thu')rev+=Number(e.amount)||0;else if(e.kind==='chi')cost+=Number(e.amount)||0;}});
-    const idx=cf.findIndex(x=>x.month===m);
-    if(idx>=0){cf[idx].revenue=String(rev);cf[idx].cost=String(cost);}
-    else cf.push({id:uid(),month:m,revenue:String(rev),cost:String(cost)});
-    n++;
-  });
-  STORE.save();enqueueHouseUpsert(h.id);toast('Đã điền '+n+' tháng đã chốt','ok');render();
+/* Bỏ dòng đã lưu của một tháng đã khoá để tháng đó lấy số từ Thu chi */
+function cfUseFinance(id){
+  const r=cfRows(STORE.house(APP.houseId)).find(x=>x.id===id);if(!r||!r.fin)return;
+  const line=(t,a,b)=>`<div class="field"><label>${t}</label><div class="mrow">${istFlow(a,b)}</div></div>`;
+  openModal({title:'Lấy số Thu chi · '+isoToMy(r.month),
+    bodyHTML:line('Đang lưu ở Dòng tiền',r.revenue,r.cost)+line('Thay bằng số từ Thu chi',r.fin.revenue,r.fin.cost),
+    footHTML:`<button class="btn sec" onclick="closeModal()">Giữ số cũ</button><button class="btn" onclick="doCfUseFinance('${id}')">Thay</button>`});
 }
+function doCfUseFinance(id){const h=STORE.house(APP.houseId);h.cashflow=getCashflow(h).filter(x=>x.id!==id);APP.cfOpen='';STORE.save();enqueueHouseUpsert(h.id);closeModal();toast('Đã lấy số Thu chi','ok');render();}
 function profitChartSVG(cf){
   const sorted=cf.slice().sort((a,b)=>a.month<b.month?-1:1);
   let cum=0;
@@ -2023,54 +2052,30 @@ function profitChartSVG(cf){
     ${area}${poly}${dots}${labels}
   </svg>`;
 }
-/* Thống kê ẢNH CHỤP CCCD của NHÀ ĐANG MỞ; ai chưa có ảnh thì ghi "Chưa nhập" */
-function renderCCCD(box){
+/* ---------- Khách của nhà đang mở: biển số xe + ảnh CCCD, nhóm theo phòng ---------- */
+function guestList(h){const out=[];(h.contracts||[]).forEach(ct=>{if(isEnded(ct))return;
+  const room=(h.rooms||[]).find(r=>r.id===ct.roomId);
+  (ct.type==='KTX'?(ct.customer?[ct.customer]:[]):(ct.customers||[])).forEach((cu,i)=>out.push({ctId:ct.id,type:ct.type,i,room:room?room.name:'Phòng đã xoá',name:cu.name||'—',bienso:(cu.bienso||'').trim(),photo:imgHas(cu.cccdPhoto)}));});
+  return out;}
+function setKhFilter(f){APP.khFilter=f;renderTkBody();}
+function viewGuestPhoto(ctId,i){const ct=(STORE.house(APP.houseId).contracts||[]).find(x=>x.id===ctId);if(!ct)return;
+  const cu=ct.type==='KTX'?ct.customer:(ct.customers||[])[i];if(cu&&imgHas(cu.cccdPhoto))viewImg(imgSrc(cu.cccdPhoto));}
+function renderGuests(box){
   const h=STORE.house(APP.houseId);if(!h){box.innerHTML='';return;}
-  const q=((APP.tkSearch||'').trim().toLowerCase());
-  const byRoom={};let total=0,missing=0;
-  (h.contracts||[]).forEach(ct=>{
-    if(isEnded(ct))return;
-    const room=h.rooms.find(r=>r.id===ct.roomId);const roomName=room?room.name:'(phòng đã xoá)';
-    const custs=ct.type==='KTX'?(ct.customer?[ct.customer]:[]):(ct.customers||[]);
-    custs.forEach(cu=>{if(q&&!((cu.name||'').toLowerCase().includes(q)))return;const has=imgHas(cu.cccdPhoto);(byRoom[roomName]=byRoom[roomName]||[]).push({name:cu.name||'—',src:has?imgSrc(cu.cccdPhoto):''});total++;if(!has)missing++;});
-  });
-  if(!total){box.innerHTML=`<div class="empty"><div class="ic"><i data-lucide="contact"></i></div>${q?'Không tìm thấy khách phù hợp.':'Nhà này chưa có khách nào.'}</div>`;return;}
-  const roomNames=Object.keys(byRoom).sort((a,b)=>a.localeCompare(b,'vi',{numeric:true}));
-  let rows='';
-  roomNames.forEach(rn=>{
-    const list=byRoom[rn].sort((a,b)=>a.name.localeCompare(b.name,'vi'));
-    rows+=istRoomHead(rn,ist('','users',list.length+' khách',list.length));
-    list.forEach((v,i)=>{const cell=v.src?`<img src="${v.src}" style="height:48px;border-radius:6px;border:1px solid var(--border);cursor:pointer" onclick="viewImg(this.src)">`:`${ist('bad','image-off','Chưa có ảnh CCCD')}`;
-      rows+=`<tr><td>${i+1}</td><td>${esc(v.name)}</td><td>${cell}</td></tr>`;});
-  });
-  box.innerHTML=`<div class="mrow" style="margin-bottom:10px">${ist('','users',total+' khách',total)}${missing?ist('bad','image-off',missing+' khách chưa có ảnh CCCD',missing):''}</div>
-    <div class="tablewrap"><table class="stat-table stat-cccd"><colgroup><col style="width:38px"><col><col style="width:104px"></colgroup>
-      <tbody>${rows}</tbody></table></div>`;
-}
-/* Thống kê xe của NHÀ ĐANG MỞ; nhóm theo phòng; bỏ qua khách không nhập biển số */
-function renderVehicles(box){
-  const h=STORE.house(APP.houseId);if(!h){box.innerHTML='';return;}
-  const q=((APP.tkSearch||'').trim().toLowerCase());
-  const byRoom={};let total=0;
-  (h.contracts||[]).forEach(ct=>{
-    if(isEnded(ct))return;
-    const room=h.rooms.find(r=>r.id===ct.roomId);const roomName=room?room.name:'(phòng đã xoá)';
-    const custs=ct.type==='KTX'?(ct.customer?[ct.customer]:[]):(ct.customers||[]);
-    custs.forEach(cu=>{const bs=(cu.bienso||'').trim();if(!bs)return;
-      if(q&&!((cu.name||'').toLowerCase().includes(q)||bs.toLowerCase().includes(q)))return;
-      (byRoom[roomName]=byRoom[roomName]||[]).push({name:cu.name||'—',bienso:bs});total++;});
-  });
-  if(!total){box.innerHTML=`<div class="empty"><div class="ic"><i data-lucide="car"></i></div>${q?'Không tìm thấy xe phù hợp.':'Chưa có xe'}</div>`;return;}
-  const roomNames=Object.keys(byRoom).sort((a,b)=>a.localeCompare(b,'vi',{numeric:true}));
-  let rows='';
-  roomNames.forEach(rn=>{
-    const list=byRoom[rn].sort((a,b)=>a.name.localeCompare(b.name,'vi'));
-    rows+=istRoomHead(rn,ist('','car',list.length+' xe',list.length));
-    list.forEach((v,i)=>{rows+=`<tr><td>${i+1}</td><td>${esc(v.name)}</td><td>${esc(v.bienso)}</td></tr>`;});
-  });
-  box.innerHTML=`<div class="mrow" style="margin-bottom:10px">${ist('','car',total+' xe',total)}</div>
-    <div class="tablewrap"><table class="stat-table stat-xe"><colgroup><col style="width:38px"><col><col style="width:124px"></colgroup>
-      <tbody>${rows}</tbody></table></div>`;
+  const all=guestList(h),xe=all.filter(g=>g.bienso),thieu=all.filter(g=>!g.photo);
+  if(!all.length){box.innerHTML=`<div class="empty"><div class="ic"><i data-lucide="users"></i></div>Chưa có khách</div>`;return;}
+  let f=APP.khFilter||'';if(f==='thieu'&&!thieu.length)f=APP.khFilter='';
+  const q=(APP.tkSearch||'').trim().toLowerCase();
+  const list=(f==='xe'?xe:f==='thieu'?thieu:all).filter(g=>!q||g.name.toLowerCase().includes(q)||g.bienso.toLowerCase().includes(q));
+  const by={};list.forEach(g=>(by[g.room]=by[g.room]||[]).push(g));
+  const rows=Object.keys(by).sort((a,b)=>a.localeCompare(b,'vi',{numeric:true})).map(rn=>istRoomHead(rn,ist('',f==='xe'?'car':'users',by[rn].length+(f==='xe'?' xe':' khách'),by[rn].length))+
+    by[rn].sort((a,b)=>a.name.localeCompare(b.name,'vi')).map(g=>`<tr><td>${esc(g.name)}</td><td>${g.bienso?ist('','car','Biển số '+g.bienso,g.bienso):''}</td><td>${g.photo
+      ?`<button class="khb" title="Xem ảnh CCCD" aria-label="Xem ảnh CCCD của ${esc(g.name)}" onclick="viewGuestPhoto('${g.ctId}',${g.i})"><i data-lucide="contact"></i></button>`
+      :`<button class="khb bad" title="Thiếu ảnh CCCD, bấm để thêm" aria-label="Thêm ảnh CCCD cho ${esc(g.name)}" onclick="contractForm('${g.type}','${g.ctId}')"><i data-lucide="image-off"></i></button>`}</td></tr>`).join('')).join('');
+  const b=(k,inner)=>`<button aria-pressed="${f===k}" onclick="setKhFilter('${k}')">${inner}</button>`;
+  box.innerHTML=`<div class="rfil" style="margin-bottom:12px">${b('',ist('','users','Tất cả khách',all.length))}${b('xe',ist('','car','Khách có xe',xe.length))}${thieu.length?b('thieu',ist('bad','image-off','Thiếu ảnh CCCD',thieu.length)):''}</div>
+    <div class="tablewrap"><table class="kh-table"><colgroup><col><col style="width:134px"><col style="width:52px"></colgroup>
+      <tbody>${rows||`<tr><td colspan="3" class="muted" style="text-align:center;padding:16px">Không có khách phù hợp</td></tr>`}</tbody></table></div>`;
 }
 
 /* ---------- TAB HỢP ĐỒNG ---------- */
@@ -3414,11 +3419,15 @@ async function ntAfterLogin(){
 }
 
 /* ---------- Tải toàn bộ dữ liệu từ Supabase -> cấu trúc lồng nhau ---------- */
+/* Supabase chỉ trả tối đa 1000 dòng mỗi lần: tải theo từng phần cho bảng sẽ còn dài thêm */
+async function pullAll(table){const N=1000,data=[];
+  for(let i=0;;i+=N){const r=await SB.from(table).select('*').order('id').range(i,i+N-1);if(r.error)return r;
+    data.push(...(r.data||[]));if((r.data||[]).length<N)return {data,error:null};}}
 async function ntPullAll(){
   const q=[
     SB.from('nt_houses').select('*'), SB.from('nt_rooms').select('*'),
     SB.from('nt_contracts').select('*'), SB.from('nt_customers').select('*'),
-    SB.from('nt_finance').select('*'), SB.from('nt_devices').select('*'),
+    pullAll('nt_finance'), SB.from('nt_devices').select('*'),
     SB.from('nt_maintenance_logs').select('*'), SB.from('nt_locked_months').select('*'),
     SB.from('nt_profiles').select('id,full_name,role,phone,avatar_url'), SB.from('nt_settings').select('*')
   ];
