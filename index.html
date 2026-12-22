@@ -383,7 +383,7 @@ td{border-bottom:1px solid var(--line-soft)}
 .hbar{height:4px;border-radius:2px;background:var(--line-soft);margin-top:10px;overflow:hidden}
 .hbar>span{display:block;height:100%;border-radius:2px;background:var(--primary)}
 .hbar.done>span{background:#12855b}
-.hfoot{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.hfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 /* ===== Ghi chú công việc (trang chủ) ===== */
 .tdo-title{display:flex;align-items:center;gap:8px}
 .tdo{padding:12px 14px 4px;margin:0;border:1px solid var(--border);border-radius:16px}
@@ -470,7 +470,7 @@ body{font-weight:500}
 .dchart button[aria-pressed=true]{background:var(--primary-light);color:var(--primary-dark);font-weight:700}
 .dcols{height:130px;display:flex;align-items:flex-end;justify-content:center;gap:3px;margin-bottom:4px}
 .dcols i{width:34%;max-width:22px;border-radius:4px 4px 0 0;background:var(--primary)}.dcols i+i{background:var(--chart-2)}
-.dnote{font-size:13px;color:var(--muted);margin-top:8px;font-variant-numeric:tabular-nums}
+.dnote{flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:8px;font-variant-numeric:tabular-nums}
 .hitem .nm{font-size:16px;font-weight:700}.hbar{height:8px;border-radius:8px}
 #houseList{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
 #todoBox .tdo-title{margin-top:0;font-size:16px;color:var(--text)}#todoBox .tdo{padding:0;border:0}
@@ -511,10 +511,19 @@ body{font-weight:500}
 .mpyear{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.mpyear b{font-size:18px}.mpyear .iact{width:44px;height:44px}
 .mpgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .mpgrid button{min-height:60px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text);font:inherit;font-weight:700;line-height:1.3}
-.mpgrid small{display:block;font-size:12px;font-weight:500;color:var(--muted)}
+.mpgrid button{position:relative;font-size:18px}.mpgrid svg.lucide{position:absolute;top:8px;right:8px;width:14px;height:14px;color:var(--muted)}
+.mpgrid .now::after{content:'';position:absolute;left:50%;bottom:8px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--primary)}
+.mpgrid [aria-pressed=true]::after{background:#fff!important}
 .mpgrid button:hover{background:var(--surface-2)}.mpgrid .now{border-color:var(--primary)}
-.mpgrid [aria-pressed=true],.mpgrid [aria-pressed=true]:hover{background:var(--primary);border-color:var(--primary);color:#fff}.mpgrid [aria-pressed=true] small{color:#fff}
+.mpgrid [aria-pressed=true],.mpgrid [aria-pressed=true]:hover{background:var(--primary);border-color:var(--primary);color:#fff}.mpgrid [aria-pressed=true] svg.lucide{color:#fff}
 .mpin{cursor:pointer}
+.ist{display:inline-flex;align-items:center;gap:5px;flex:none;font-size:14px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ist svg.lucide{width:18px;height:18px;stroke-width:2}
+.ist.ok{color:var(--ok-ink)}.ist.warn{color:var(--warn-ink)}.ist.bad{color:var(--danger)}
+.dempty .ist svg.lucide{width:32px;height:32px;stroke-width:1.6}
+.kflow{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:4px}.kflow .ist{font-size:13px;font-weight:600}.kflow .ist svg.lucide{width:15px;height:15px}
+.rcard .rno{font-size:20px;line-height:1.2}.rcard .rst{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:22px}
+.rfil .ist{color:inherit}
 .rfil{display:flex;gap:8px;overflow-x:auto;margin-bottom:4px;scrollbar-width:none}
 .rfil button{flex:none;min-height:44px;padding:0 14px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--muted);font:inherit;font-size:14px;font-weight:600}
 .rfil button[aria-pressed=true]{background:var(--primary-light);border-color:var(--primary);color:var(--primary-dark)}
@@ -1234,7 +1243,7 @@ function renderTopbar(){const tb=$('#topbar');const bell=bellBtn();
     const av=ntAvatarHtml(NT.user?NT.user.name:'?',NT.user?NT.user.avatar:null,32,NT.user?NT.user.id:'');
     tb.innerHTML=`<div class="mark"><i data-lucide="house"></i></div>
       <div class="ttl">${APP.screen==='rooms'?'Phòng':'Tổng quan'}</div>
-      <button class="btn deskonly" onclick="openQuickAdd()"><i data-lucide="plus"></i> Ghi thu chi</button>${bell}
+      <button class="btn deskonly" onclick="openQuickAdd()"><i data-lucide="plus"></i> Thu chi</button>${bell}
       <button class="avatarbtn" aria-label="Tài khoản" onclick="openSync()">${av}</button>`;}
   else if(APP.screen==='system'){tb.classList.add('plain');tb.innerHTML=`<button class="iconbtn" aria-label="Quay lại" onclick="goEntry()"><i data-lucide="chevron-left"></i></button>
     <div class="ttl">Quản lý hệ thống<div class="sub">Thêm / chỉnh / xoá nhà</div></div>${bell}`;}
@@ -1296,23 +1305,23 @@ function renderRooms(c){
   const f=APP.roomFilter||'';const cmp=(a,b)=>String(a.name).localeCompare(String(b.name),'vi',{numeric:true,sensitivity:'base'});
   const data=(APP.dashHouse?all.filter(h=>h.id===APP.dashHouse):all).map(h=>({h,rooms:(h.rooms||[]).slice().sort(cmp).map(r=>({r,x:roomInfo(h,r,am)}))}));
   const flat=data.flatMap(d=>d.rooms);const nFree=flat.filter(o=>o.x.free).length,nOwe=flat.filter(o=>o.x.owe).length;
-  const chip=(k,l)=>`<button aria-pressed="${f===k}" onclick="setRoomFilter('${k}')">${l}</button>`;
+  const chip=(k,ic,l,n)=>`<button aria-pressed="${f===k}" onclick="setRoomFilter('${k}')">${ist('',ic,l+': '+n,n)}</button>`;
   c.innerHTML=`<div class="dfilter">
       <select aria-label="Chọn nhà" onchange="setDashHouse(this.value)"><option value="">Tất cả nhà</option>${all.map(h=>`<option value="${h.id}" ${h.id===APP.dashHouse?'selected':''}>${esc(h.name)}</option>`).join('')}</select>
-      <button onclick="pickActiveMonth()" aria-label="Đổi tháng thao tác">${am?'Tháng '+esc(isoToMy(am)):'Chọn tháng'}<i data-lucide="chevron-down"></i></button></div>
-    <div class="rfil">${chip('','Tất cả '+flat.length)}${chip('free','Còn chỗ '+nFree)}${am?chip('owe','Chưa đóng '+nOwe):''}</div>
+      <button onclick="pickActiveMonth()" aria-label="Đổi tháng thao tác">${am?esc(isoToMy(am)):'Chọn tháng'}<i data-lucide="chevron-down"></i></button></div>
+    <div class="rfil">${chip('','layout-grid','Tất cả phòng',flat.length)}${chip('free','user-plus','Còn chỗ',nFree)}${am?chip('owe','circle-alert','Chưa đóng',nOwe):''}</div>
     ${data.map(({h,rooms})=>{
       const show=rooms.filter(o=>f==='free'?o.x.free:f==='owe'?o.x.owe:true);
       const ids=new Set((h.rooms||[]).map(r=>r.id));const lost=(h.contracts||[]).filter(ct=>!isEnded(ct)&&!ids.has(ct.roomId)).length;
       const n=rooms.reduce((s,o)=>s+o.x.people,0),cap=rooms.reduce((s,o)=>s+o.x.max,0);
-      return `<div class="rhead"><h2>${esc(h.name)}</h2><span>${n}/${cap} người</span></div>
+      return `<div class="rhead"><h2>${esc(h.name)}</h2>${ist('','users',n+' người trên '+cap+' chỗ',n+'/'+cap)}</div>
         ${lost?`<div class="manualwarn" style="margin:0 0 10px">${lost} hợp đồng chưa gắn với phòng nào. Mở mục Hợp đồng để chọn phòng.</div>`:''}
         ${show.length?`<div class="rgrid">${show.map(({r,x})=>`<button class="rcard${x.cts.length?'':' vacant'}" onclick="openRoom('${h.id}','${r.id}')">
-          <b>Phòng ${esc(r.name)}</b><span class="s">${r.type==='TRO'?'Trọ':'KTX'} · ${x.people}${x.max?'/'+x.max:''} người</span>
+          <b class="rno" aria-label="Phòng ${esc(r.name)}">${esc(r.name)}</b>
           <span class="hbar"><span style="width:${x.max?Math.min(100,x.people/x.max*100):0}%"></span></span>
-          ${!x.cts.length?'<span class="badge none">Phòng trống</span>':x.max&&x.people>x.max?`<span class="badge danger">Vượt ${x.people-x.max} người</span>`:''}
-          ${!x.cts.length||!am?'':x.owe?`<span class="badge warn">${r.type==='TRO'?'Chưa đóng':x.owe+' chưa đóng'}</span>`:'<span class="badge ok">Đã thu đủ</span>'}</button>`).join('')}</div>`
-        :`<div class="dempty">${!rooms.length?'Nhà này chưa có phòng. Thêm phòng ở Quản lý hệ thống.':f==='free'?'Không còn phòng nào có chỗ.':'Các phòng đã đóng đủ tiền tháng này.'}</div>`}`;}).join('')
+          <span class="rst">${ist(x.max&&x.people>x.max?'bad':'',r.type==='TRO'?'door-closed':'bed-double',(r.type==='TRO'?'Phòng trọ':'KTX')+', '+x.people+' người'+(x.max?' trên '+x.max+' chỗ':'')+(x.max&&x.people>x.max?', vượt '+(x.people-x.max):''),x.people+(x.max?'/'+x.max:''))}
+          ${!x.cts.length?ist('','plus','Phòng trống'):am?istPaid(x.owe):''}</span></button>`).join('')}</div>`
+        :`<div class="dempty">${!rooms.length?'Nhà này chưa có phòng. Thêm phòng ở Quản lý hệ thống.':f==='free'?'Hết chỗ':ist('ok','circle-check','Đã đóng đủ')}</div>`}`;}).join('')
       ||'<div class="empty">Chưa có nhà nào.<br>Thêm nhà ở Quản lý hệ thống.</div>'}`;
 }
 function openRoom(houseId,roomId){const h=STORE.house(houseId);const r=h&&(h.rooms||[]).find(x=>x.id===roomId);if(!r)return;
@@ -1321,9 +1330,9 @@ function openRoom(houseId,roomId){const h=STORE.house(houseId);const r=h&&(h.roo
   openModal({title:'Phòng '+r.name+' · '+h.name,
     bodyHTML:x.cts.map(ct=>{const k=x.keyOf(ct),d=contractDaysLeft(ct),owe=am&&!x.paid.has(k);
       return `<div class="drow"><button class="g" style="border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left" onclick="showPersonInfo('${ct.id}')"><b>${esc(ctMainName(ct)||'—')}</b>
-          <span class="s">${money(ct.type==='KTX'?ct.pricePerBed:ct.pricePerRoom)}/tháng${d!==null&&d<=DASH_SOON_DAYS?` · <span style="color:var(${d<0?'--danger':'--warn'})">${d<0?'quá hạn '+(-d)+' ngày':d===0?'hết hạn hôm nay':'còn '+d+' ngày'}</span>`:''}</span></button>
-        ${!am?'':owe?(locked?'<span class="badge warn">Chưa đóng</span>':`<button class="btn sec" onclick="dashPay('${h.id}','${k}')">Ghi thu</button>`):'<span class="badge ok">Đã đóng</span>'}</div>`;}).join('')||'<div class="dempty">Phòng đang trống.</div>',
-    footHTML:x.free?`<button class="btn" onclick="roomContract('${r.type}','${r.id}')"><i data-lucide="plus"></i> Thêm hợp đồng</button>`:''});}
+          <span class="s">${money(ct.type==='KTX'?ct.pricePerBed:ct.pricePerRoom)}${d!==null&&d<=DASH_SOON_DAYS?' &nbsp;'+istDue(d):''}</span></button>
+        ${!am?'':owe?(locked?ist('warn','circle-alert','Chưa đóng, tháng đã khoá')+ist('','lock','Đã khoá tháng'):`<button class="btn sec" aria-label="Ghi thu ${esc(ctMainName(ct))}" onclick="dashPay('${h.id}','${k}')"><i data-lucide="plus"></i>Thu</button>`):ist('ok','circle-check','Đã đóng')}</div>`;}).join('')||'<div class="dempty">Phòng trống</div>',
+    footHTML:x.free?`<button class="btn" onclick="roomContract('${r.type}','${r.id}')"><i data-lucide="plus"></i> Hợp đồng</button>`:''});}
 function roomContract(type,roomId){contractForm(type);const s=$('#c_room');if(s)s.value=roomId;}
 
 /* Menu trái trên máy tính: Tổng quan, từng nhà (mở các mục của nhà đang xem), Cài đặt */
@@ -1362,6 +1371,12 @@ function roomSummary(h){
   return [tro?tro+' phòng trọ':'',ktx?ktx+' phòng KTX':''].filter(Boolean).join(' · ')||'chưa có phòng';
 }
 const DASH_SOON_DAYS=30;
+/* Trạng thái bằng icon + số; nghĩa đầy đủ nằm ở title (rê chuột) và aria-label (trình đọc màn hình) */
+function ist(cls,icon,label,text){return `<span class="ist ${cls}" role="img" title="${esc(label)}" aria-label="${esc(label)}"><i data-lucide="${icon}"></i>${text===undefined?'':esc(text)}</span>`;}
+function istDue(d){return d<0?ist('bad','calendar-x','Hợp đồng quá hạn '+(-d)+' ngày','−'+(-d)):ist('warn','calendar-clock',d===0?'Hợp đồng hết hạn hôm nay':'Hợp đồng còn '+d+' ngày',d);}
+function istPaid(owe,label){return owe?ist('warn','circle-alert',label||owe+' chưa đóng',owe):ist('ok','circle-check','Đã đóng đủ');}
+const istNone=(label)=>`<div class="dempty">${ist('ok','circle-check',label)}</div>`;
+const istFlow=(thu,chi)=>`<span class="ist ok" title="Thu"><i data-lucide="arrow-down-left" aria-label="Thu"></i>${money(thu)}</span><span class="ist bad" title="Chi"><i data-lucide="arrow-up-right" aria-label="Chi"></i>${money(chi)}</span>`;
 /* Số ngày còn lại của hợp đồng (âm = đã quá hạn); không có ngày kết thúc -> null */
 function contractDaysLeft(ct){
   const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(ct.rentEnd||'');if(!m)return null;
@@ -1400,30 +1415,30 @@ function renderEntry(c){
   const oweRows=owe.map(({h,t})=>{const ct=t.type==='KTX'?(h.contracts||[]).find(x=>'ktx:'+x.id===t.key):null;
     const price=ct&&Number(ct.pricePerBed)?money(ct.pricePerBed):'Tính theo số điện';
     return `<div class="drow"><div class="g"><b>${esc(t.short)}</b><span class="s">${esc(h.name)} · ${price}</span></div>
-      ${isMonthLocked(h,am)?'<span class="badge">Đã khoá tháng</span>':`<button class="btn sec" onclick="dashPay('${h.id}','${t.key}')">Ghi thu</button>`}</div>`;}).join('');
+      ${isMonthLocked(h,am)?ist('','lock','Đã khoá tháng'):`<button class="btn sec" aria-label="Ghi thu ${esc(t.short)}" onclick="dashPay('${h.id}','${t.key}')"><i data-lucide="plus"></i>Thu</button>`}</div>`;}).join('');
   const dueRows=due.map(({h,ct,d})=>{const r=(h.rooms||[]).find(x=>x.id===ct.roomId);
-    return `<button class="drow" onclick="dashContract('${h.id}','${ct.id}')"><div class="g"><b>Hợp đồng ${esc(ctMainName(ct)||'—')}</b><span class="s">Phòng ${esc(r?r.name:'—')} · ${esc(h.name)}</span></div>
-      <span class="badge ${d<0?'danger':'warn'}">${d<0?'Quá hạn '+(-d)+' ngày':(d===0?'Hết hạn hôm nay':'Còn '+d+' ngày')}</span></button>`;}).join('')
-    +devs.map(({h,d})=>`<button class="drow" onclick="dashDevice('${h.id}','${d.id}')"><div class="g"><b>${esc(d.name)}</b><span class="s">${esc(h.name)}</span></div><span class="badge warn">Đến hạn bảo dưỡng</span></button>`).join('');
+    return `<button class="drow" onclick="dashContract('${h.id}','${ct.id}')"><div class="g"><b>${esc(ctMainName(ct)||'—')}</b><span class="s">Phòng ${esc(r?r.name:'—')} · ${esc(h.name)}</span></div>
+      ${istDue(d)}</button>`;}).join('')
+    +devs.map(({h,d})=>`<button class="drow" onclick="dashDevice('${h.id}','${d.id}')"><div class="g"><b>${esc(d.name)}</b><span class="s">${esc(h.name)}</span></div>${ist('warn','wrench','Đến hạn bảo dưỡng')}</button>`).join('');
   let chart='<div class="dempty">Chọn tháng thao tác để xem biểu đồ.</div>';
   if(am){const ms=dashLastMonths(am,6),v=ms.map(m=>dashMonthSum(houses,m)),mx=Math.max(1,...v.flatMap(x=>[x.thu,x.chi]));
     const pick=ms.includes(APP.dashPick)?APP.dashPick:am,p=v[ms.indexOf(pick)];
-    chart=`<div class="dkey"><span><i></i>Thu</span><span class="b"><i></i>Chi</span></div>
+    chart=`
       <div class="dchart">${ms.map((m,i)=>`<button aria-pressed="${m===pick}" onclick="setDashPick('${m}')" aria-label="Tháng ${isoToMy(m)}: thu ${money(v[i].thu)}, chi ${money(v[i].chi)}"><span class="dcols"><i style="height:${v[i].thu/mx*100}%"></i><i style="height:${v[i].chi/mx*100}%"></i></span>T${Number(m.slice(5))}</button>`).join('')}</div>
-      <div class="dnote">Tháng ${isoToMy(pick)}: thu ${money(p.thu)} · chi ${money(p.chi)}</div>`;}
+      <div class="dnote dkey"><b>${isoToMy(pick)}</b><span title="Thu"><i></i>${money(p.thu)}</span><span class="b" title="Chi"><i></i>${money(p.chi)}</span></div>`;}
   c.innerHTML=`<div class="dfilter">
       <select aria-label="Chọn nhà" onchange="setDashHouse(this.value)"><option value="">Tất cả nhà</option>${all.map(h=>`<option value="${h.id}" ${h.id===APP.dashHouse?'selected':''}>${esc(h.name)}</option>`).join('')}</select>
-      <button onclick="pickActiveMonth()" aria-label="Đổi tháng thao tác">${am?'Tháng '+esc(isoToMy(am)):'Chọn tháng'}<i data-lucide="chevron-down"></i></button></div>
+      <button onclick="pickActiveMonth()" aria-label="Đổi tháng thao tác">${am?esc(isoToMy(am)):'Chọn tháng'}<i data-lucide="chevron-down"></i></button></div>
     <div class="kpis">
-      <div class="dcard"><div class="kpi-l">Lợi nhuận tháng</div><div class="kpi-n ${profit>=0?'pos':'neg'}">${am?profitVi(profit)+' ₫':'—'}</div><div class="kpi-s">Thu ${money(rev)}<br>Chi ${money(cost)}</div></div>
-      <div class="dcard"><div class="kpi-l">Chưa đóng</div><div class="kpi-n">${am?owe.length:'—'} <small>/ ${total}</small></div><div class="kpi-s">khách và phòng</div></div>
-      <div class="dcard"><div class="kpi-l">Đang ở</div><div class="kpi-n">${people} <small>/ ${cap} chỗ</small></div><div class="kpi-s">${cap>=people?'Còn '+(cap-people)+' chỗ':'Vượt '+(people-cap)+' chỗ'}</div></div>
-      <div class="dcard" id="kpiDue"><div class="kpi-l">Cần xử lý</div><div class="kpi-n">${due.length+devs.length}</div><div class="kpi-s">${due.length} hợp đồng, ${devs.length} thiết bị</div></div>
+      <div class="dcard"><div class="kpi-l">Lợi nhuận</div><div class="kpi-n ${profit>=0?'pos':'neg'}">${am?profitVi(profit)+' ₫':'—'}</div><div class="kflow">${istFlow(rev,cost)}</div></div>
+      <div class="dcard"><div class="kpi-l">Chưa đóng</div><div class="kpi-n">${am?owe.length:'—'} <small>/ ${total}</small></div></div>
+      <div class="dcard"><div class="kpi-l">Đang ở</div><div class="kpi-n">${people} <small>/ ${cap}</small></div></div>
+      <div class="dcard" id="kpiDue"><div class="kpi-l">Cần xử lý</div><div class="kpi-n">${due.length+devs.length}</div></div>
     </div>
     <div class="dgrid">
-      <section class="dcard"><div class="dhead"><h2>Chưa đóng tiền</h2>${am&&total?`<span class="badge ${owe.length?'warn':'ok'}">${owe.length?owe.length+' khoản':'Đã thu đủ'}</span>`:''}</div>${oweRows||`<div class="dempty">${!am?'Chọn tháng để xem ai chưa đóng.':(total?'Tất cả đã đóng tiền tháng này.':'Chưa có hợp đồng nào.')}</div>`}</section>
-      <section class="dcard"><div class="dhead"><h2>Cần xử lý</h2></div>${dueRows||'<div class="dempty">Không có hợp đồng hay thiết bị nào đến hạn.</div>'}</section>
-      <section class="dcard"><div class="dhead"><h2>Thu và chi 6 tháng</h2></div>${chart}</section>
+      <section class="dcard"><div class="dhead"><h2>Chưa đóng</h2>${am&&total?`${owe.length?istPaid(owe.length):''}`:''}</div>${oweRows||(am&&total?istNone('Tất cả đã đóng tiền tháng này'):`<div class="dempty">${!am?'Chưa chọn tháng':'Chưa có hợp đồng'}</div>`)}</section>
+      <section class="dcard"><div class="dhead"><h2>Cần xử lý</h2></div>${dueRows||istNone('Không có việc nào đến hạn')}</section>
+      <section class="dcard"><div class="dhead"><h2>6 tháng</h2></div>${chart}</section>
       <section class="dcard" id="todoBox"></section>
     </div>
     <div class="sectitle">Từng nhà</div>
@@ -1439,21 +1454,18 @@ function renderEntry(c){
       const hp=x.revenue-x.cost;
       const pct=x.total?Math.round(x.paid/x.total*100):0;
       const done=x.total>0&&x.paid>=x.total;
-      const pill=!am?'<span class="hpill none">Chưa chọn tháng</span>'
-        :(!x.total?'<span class="hpill none">Chưa có khách</span>'
-        :(done?'<span class="hpill done">Đã thu đủ</span>'
-              :`<span class="hpill">Còn ${x.total-x.paid} chưa đóng</span>`));
+      const pill=am&&x.total?istPaid(x.total-x.paid):'';
       return `<button class="hitem" type="button" onclick="enterHouse('${h.id}')">
         <div class="nm">${esc(h.name)}</div>
         <div class="hprofit ${hp>=0?'pos':'neg'}">${profitVi(hp)}<span class="u">₫</span></div>
-        <div class="hrooms">${esc(roomSummary(h))}</div>
+        <div class="hrooms" style="display:flex;justify-content:center;gap:14px">${[['TRO','door-closed','phòng trọ'],['KTX','bed-double','phòng KTX']].map(([k,ic,l])=>{const n=(h.rooms||[]).filter(r=>r.type===k).length;return n?ist('',ic,n+' '+l,n):'';}).join('')}</div>
         <div class="flow">
           <div class="f in" title="Doanh thu"><span class="ic"><i data-lucide="arrow-down-left"></i></span><span class="n">${numVi(x.revenue)} ₫</span></div>
           <div class="sep"></div>
           <div class="f out" title="Chi phí"><span class="ic"><i data-lucide="arrow-up-right"></i></span><span class="n">${numVi(x.cost)} ₫</span></div>
         </div>
         <div class="hbar${done?' done':''}"><span style="width:${pct}%"></span></div>
-        <div class="hfoot"><span>${am&&x.total?('Đã thu '+x.paid+'/'+x.total):'—'}</span>${pill}</div>
+        <div class="hfoot"><span>${am&&x.total?(x.paid+'/'+x.total):'—'}</span>${pill}</div>
       </button>`;}).join('');
   }
 }
@@ -1576,7 +1588,7 @@ function renderSystem(c){const houses=STORE.houses();const am=STORE.activeMonth(
   c.innerHTML=`
     <div class="stat">
       <div class="row1"><span class="lbl">Tháng đang thao tác</span></div>
-      <div class="dfilter" style="margin:4px 0 0"><button onclick="pickActiveMonth()" aria-label="Đổi tháng thao tác">${am?'Tháng '+esc(isoToMy(am)):'Chọn tháng'}<i data-lucide="chevron-down"></i></button></div>
+      <div class="dfilter" style="margin:4px 0 0"><button onclick="pickActiveMonth()" aria-label="Đổi tháng thao tác">${am?esc(isoToMy(am)):'Chọn tháng'}<i data-lucide="chevron-down"></i></button></div>
       <div class="hint">Mọi khoản thu / chi sẽ được nhập vào tháng này.</div>
     </div>
     <div class="sectitle">Danh sách nhà</div>
@@ -2309,7 +2321,7 @@ function pickMonth({title,value,onPick,hint,clear,mark}){
   const draw=m=>{const b=$('.modal-body',m);
     b.innerHTML=`<div class="mpyear"><button type="button" class="iact" data-y="-1" aria-label="Năm trước"><i data-lucide="chevron-left"></i></button><b aria-live="polite">${y}</b><button type="button" class="iact" data-y="1" aria-label="Năm sau"><i data-lucide="chevron-right"></i></button></div>
       <div class="mpgrid">${Array.from({length:12},(_,k)=>{const v=y+'-'+String(k+1).padStart(2,'0');const tag=mark?mark(v):'';
-        return `<button type="button" data-m="${v}" aria-pressed="${v===value}"${v===now?' class="now"':''}>Tháng ${k+1}${tag||v===now?`<small>${tag||'Tháng này'}</small>`:''}</button>`;}).join('')}</div>
+        return `<button type="button" data-m="${v}" aria-pressed="${v===value}" aria-label="Tháng ${k+1}${v===now?', tháng này':''}${tag?', đã khoá':''}"${v===now?' class="now"':''}>${k+1}${tag?'<i data-lucide="lock"></i>':''}</button>`;}).join('')}</div>
       ${hint?`<div class="hint" style="margin-top:12px">${hint}</div>`:''}
       ${clear&&value?'<button type="button" class="btn sec block" style="margin-top:12px" data-m="">Bỏ chọn tháng</button>':''}`;
     b.querySelectorAll('[data-y]').forEach(e=>e.onclick=()=>{const d=e.dataset.y;y+=Number(d);draw(m);$(`[data-y="${d}"]`,m).focus();});
@@ -2317,7 +2329,7 @@ function pickMonth({title,value,onPick,hint,clear,mark}){
   openModal2({title,bodyHTML:'',onMount:draw});}
 function pickActiveMonth(){const hs=STORE.houses();
   pickMonth({title:'Chọn tháng thao tác',value:STORE.activeMonth(),
-    hint:'Khoản thu chi mới sẽ ghi vào tháng này. Tháng này dùng chung cho mọi tài khoản.',
+    hint:'<i data-lucide="users"></i> Đổi cho mọi tài khoản',
     mark:v=>hs.length&&hs.every(h=>isMonthLocked(h,v))?'Đã khoá':'',
     onPick:setActiveMonthTo});}
 function setActiveMonthTo(m){if(!m||m===STORE.activeMonth())return;
