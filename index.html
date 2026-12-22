@@ -532,6 +532,29 @@ body{font-weight:500}
 .tktile b{font-size:22px;font-variant-numeric:tabular-nums}.tktile b.pos{color:var(--ok-ink)}.tktile b.neg{color:var(--danger)}
 .tktile .sub{display:flex;flex-wrap:wrap;gap:4px 12px}
 .tkbig{padding:16px;margin-bottom:12px}.tkbig b{font-size:28px}.tkbig b small{font-size:15px}.tkbig>svg{width:100%;height:72px;margin-top:8px}
+.bchead{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin-bottom:12px}
+.bseg{display:flex;background:var(--surface-2);border-radius:10px;padding:4px}
+.bseg button{min-height:40px;padding:0 14px;border:0;border-radius:7px;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:700;white-space:nowrap}
+.bseg button[aria-pressed=true]{background:#fff;color:var(--primary-dark)}
+.bcnav{display:flex;gap:6px}.bcnav[hidden]{display:none}
+@media(max-width:899px){.bcnav{display:none}}
+.bcread{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-height:52px;margin-bottom:8px;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.bcread>b{font-size:20px}.bcread .pos{color:var(--ok-ink)}.bcread .neg{color:var(--danger)}.bcread .mrow{flex-basis:100%}
+.bc{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
+.bcin{position:relative;display:flex}
+.bcol{flex:1 0 calc(100%/12);min-width:0;padding:0;border:0;border-radius:8px;background:none;font:inherit;color:var(--muted);cursor:pointer}
+@media(min-width:900px){.bcol{flex-basis:calc(100%/24)}}
+.bcol.on{background:var(--primary-light);color:var(--primary-dark)}
+.bcb{display:block;position:relative;height:180px}
+.bcb i{position:absolute;left:50%;width:62%;max-width:44px;transform:translateX(-50%);border-radius:3px;background:#16a34a;transition:top .2s,height .2s}.bcb i.neg{background:#b42318}
+.bcl{display:block;padding:6px 0 8px;font-size:11px;line-height:16px;text-align:center;white-space:nowrap}.bcl b{color:var(--text)}
+.bcb::after{content:'';position:absolute;left:0;right:0;top:var(--z);border-top:1px dashed #94a3b8;transition:top .2s}
+@media(prefers-reduced-motion:reduce){.bcb i,.bcb::after{transition:none}}
+.pchead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;margin-bottom:12px}.pchead span{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}.pchead .pos{color:var(--ok-ink)}.pchead .neg{color:var(--danger)}
+.pc{position:relative;height:200px;margin:0 6px;touch-action:pan-y;cursor:crosshair}.pc svg{display:block;width:100%;height:100%;overflow:visible}
+#pcLine{position:absolute;top:0;bottom:0;width:1px;background:var(--border)}
+#pcDot{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#16a34a;border:2px solid #fff;box-shadow:0 0 0 1px var(--border)}#pcDot.neg{background:#b42318}
+.pclab{position:relative;height:18px;margin:8px 6px 0;font-size:12px;color:var(--muted)}.pclab span{position:absolute;white-space:nowrap}
 .tktiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .kh-table{width:100%;min-width:0;table-layout:fixed}.kh-table td{word-break:break-word;vertical-align:middle}.kh-table td:last-child:not([colspan]){padding:0 4px;text-align:center}
 .khb{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:0;background:none;color:var(--muted);cursor:pointer}.khb.bad{color:var(--danger)}
@@ -1974,7 +1997,7 @@ function renderCashFlow(box){
     const desc=cf.slice().reverse(); /* mới nhất -> cũ nhất */
     rows=`<div class="stat">
         <div class="row1"><span class="lbl">Luỹ kế ${cf.length} tháng</span></div>
-        <div class="big ${totProfit>=0?'pos':'neg'}">${numVi(totProfit)}<span class="u">₫</span></div>
+        <div class="big ${totProfit>=0?'pos':'neg'}">${profitVi(totProfit)}<span class="u">₫</span></div>
         <div class="flow">
           <div class="f in" title="Doanh thu"><span class="ic"><i data-lucide="arrow-down-left"></i></span><span class="n">${numVi(totRev)} ₫</span></div>
           <div class="sep"></div>
@@ -2001,10 +2024,10 @@ function renderCashFlow(box){
       <button class="btn sm" onclick="cfForm()"><i data-lucide="plus"></i> Tháng</button>
     </div>
     ${cf.length?`<div class="card" style="margin-bottom:12px">
-       <div style="font-weight:700;margin-bottom:8px">Lợi nhuận luỹ kế</div>
-       ${profitChartSVG(cf)}
+       ${cfChart(cf)}
      </div>`:''}
     ${rows}`;
+  bcInit();
 }
 function cfForm(id){
   const h=STORE.house(APP.houseId);const cf=getCashflow(h);
@@ -2042,31 +2065,64 @@ function cfUseFinance(id){
     footHTML:`<button class="btn sec" onclick="closeModal()">Giữ số cũ</button><button class="btn" onclick="doCfUseFinance('${id}')">Thay</button>`});
 }
 function doCfUseFinance(id){const h=STORE.house(APP.houseId);h.cashflow=getCashflow(h).filter(x=>x.id!==id);APP.cfOpen='';STORE.save();enqueueHouseUpsert(h.id);closeModal();toast('Đã lấy số Thu chi','ok');render();}
-function profitChartSVG(cf){
-  const sorted=cf.slice().sort((a,b)=>a.month<b.month?-1:1);
-  let cum=0;
-  const data=sorted.map(r=>{cum+=(Number(r.revenue)||0)-(Number(r.cost)||0);return {m:isoToMy(r.month),cum:cum};});
-  if(!data.length)return '';
-  const W=640,H=240,padL=8,padR=8,padT=14,padB=28,innerW=W-padL-padR,innerH=H-padT-padB;
-  const vals=data.map(d=>d.cum);vals.push(0);
-  let max=Math.max.apply(null,vals),min=Math.min.apply(null,vals);if(max===min)max=min+1;
-  const x=i=>padL+(data.length===1?innerW/2:innerW*i/(data.length-1));
-  const y=v=>padT+innerH*(1-(v-min)/(max-min));
-  const zeroY=y(0).toFixed(1);
-  const linePts=data.map((d,i)=>x(i).toFixed(1)+','+y(d.cum).toFixed(1)).join(' ');
-  const area=`<polygon fill="#16a34a" fill-opacity="0.10" stroke="none" points="${linePts} ${x(data.length-1).toFixed(1)},${zeroY} ${x(0).toFixed(1)},${zeroY}"/>`;
-  const poly=`<polyline fill="none" stroke="#16a34a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${linePts}"/>`;
-  const dots=data.map((d,i)=>`<circle cx="${x(i).toFixed(1)}" cy="${y(d.cum).toFixed(1)}" r="3.5" fill="#16a34a"/>`).join('');
-  const step=Math.ceil(data.length/12);
-  const labels=data.map((d,i)=>{
-    if(!(i%step===0||i===data.length-1))return '';
-    const anc=i===0?'start':(i===data.length-1?'end':'middle');
-    return `<text x="${x(i).toFixed(1)}" y="${H-8}" font-size="12" text-anchor="${anc}" fill="var(--muted)">${esc(d.m)}</text>`;}).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="xMidYMid meet" style="display:block">
-    <line x1="${padL}" y1="${zeroY}" x2="${W-padR}" y2="${zeroY}" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="4 4"/>
-    ${area}${poly}${dots}${labels}
-  </svg>`;
+/* Biểu đồ Dòng tiền: cột theo tháng (cuộn ngang) / theo năm, hoặc đường luỹ kế */
+let _bc={d:[],key:'',left:null,sel:0};
+function setCfMode(m){APP.cfMode=m;renderTkBody();}
+function cfChart(cf){
+  const mode=APP.cfMode||'m';
+  const seg=`<div class="bchead"><div class="bseg" role="group" aria-label="Cách xem">${[['m','Tháng'],['y','Năm'],['c','Luỹ kế']].map(([k,l])=>`<button aria-pressed="${mode===k}" onclick="setCfMode('${k}')">${l}</button>`).join('')}</div>
+    ${mode==='c'?'':`<div class="bcnav" hidden><button class="iact" title="Cũ hơn" aria-label="Cũ hơn" onclick="bcPage(-1)"><i data-lucide="chevron-left"></i></button><button class="iact" title="Mới hơn" aria-label="Mới hơn" onclick="bcPage(1)"><i data-lucide="chevron-right"></i></button></div>`}</div>`;
+  if(mode==='c')return seg+profitChart(cf);
+  const by=new Map();cf.forEach(r=>{const k=mode==='y'?r.month.slice(0,4):r.month;const x=by.get(k)||{k,thu:0,chi:0};x.thu+=Number(r.revenue)||0;x.chi+=Number(r.cost)||0;by.set(k,x);});
+  const d=[...by.values()].map(x=>Object.assign(x,{p:x.thu-x.chi,name:mode==='y'?x.k:isoToMy(x.k)}));
+  const key=APP.houseId+mode+d.length;if(_bc.key!==key)_bc={key,left:null,sel:d.length-1};_bc.d=d;
+  /* tháng 1 ghi năm để biết đang ở năm nào khi cuộn */
+  const lab=x=>mode==='y'?x.k:x.k.slice(5)==='01'?`<b>${x.k.slice(0,4)}</b>`:'T'+Number(x.k.slice(5));
+  return seg+`<div class="bcread" id="bcRead"></div>
+    <div class="bc" id="bc" onscroll="bcScale()"><div class="bcin">${d.map((x,i)=>`<button class="bcol" aria-label="${esc(x.name)}: lợi nhuận ${profitVi(x.p)} đồng" onclick="bcSel(${i})" onfocus="bcSel(${i})" onpointerenter="if(event.pointerType==='mouse')bcSel(${i})"><span class="bcb"><i class="${x.p<0?'neg':''}"></i></span><span class="bcl">${lab(x)}</span></button>`).join('')}</div></div>`;
 }
+function bcInit(){const el=$('#bc');if(!el)return;
+  el.scrollLeft=_bc.left===null?el.scrollWidth:_bc.left;
+  const nav=$('.bcnav');if(nav)nav.hidden=el.scrollWidth<=el.clientWidth+2;
+  bcScale();bcSel(_bc.sel);}
+/* Chiều cao tính theo các cột đang thấy, để một tháng rất lớn không làm các tháng khác lùn hết */
+function bcScale(){const el=$('#bc');if(!el)return;const cols=el.querySelectorAll('.bcol');if(!cols.length)return;
+  _bc.left=el.scrollLeft;const w=cols[0].offsetWidth||1;
+  const vis=_bc.d.filter((x,i)=>(i+.5)*w>=el.scrollLeft&&(i+.5)*w<=el.scrollLeft+el.clientWidth).map(x=>x.p);
+  const max=Math.max(0,...vis),min=Math.min(0,...vis),span=(max-min)||1,y=v=>Math.max(0,Math.min(100,3+94*(max-v)/span)),z=y(0);
+  cols.forEach((c,i)=>{const b=c.querySelector('i'),p=_bc.d[i].p,t=y(p);b.style.top=Math.min(t,z)+'%';b.style.height=(p?Math.max(1,Math.abs(t-z)):0)+'%';});
+  el.style.setProperty('--z',z+'%');}
+function bcSel(i){const x=_bc.d[i],r=$('#bcRead');if(!x||!r)return;_bc.sel=i;
+  r.innerHTML=`<span>${esc(x.name)}</span><b class="${x.p<0?'neg':'pos'}">${profitVi(x.p)} ₫</b><span class="mrow">${istFlow(x.thu,x.chi)}</span>`;
+  document.querySelectorAll('#bc .bcol').forEach((c,j)=>c.classList.toggle('on',j===i));}
+function bcPage(dir){const el=$('#bc');if(el)el.scrollBy({left:dir*el.clientWidth*.8,behavior:'smooth'});}
+window.addEventListener('resize',()=>{if($('#bc'))bcInit();});
+/* Biểu đồ lợi nhuận luỹ kế: chữ nằm ngoài SVG nên không bị phóng to/thu nhỏ; rê chuột hoặc chạm để xem từng tháng */
+let _pc=[];
+function profitChart(cf){
+  let cum=0;const d=cf.map(r=>{const p=(Number(r.revenue)||0)-(Number(r.cost)||0);cum+=p;return {m:r.month,p,cum};});
+  const n=d.length;if(!n)return '';
+  const max=Math.max(0,...d.map(x=>x.cum)),min=Math.min(0,...d.map(x=>x.cum)),span=(max-min)||1;
+  d.forEach((x,i)=>{x.x=n===1?50:100*i/(n-1);x.y=4+92*(1-(x.cum-min)/span);});_pc=d;
+  const z=4+92*(1+min/span),pt=d.map(x=>x.x.toFixed(2)+','+x.y.toFixed(2)).join(' ');
+  /* tới 12 tháng thì ghi từng tháng, nhiều hơn thì chỉ ghi năm; nhãn quá sát nhau thì bỏ bớt */
+  let lab=n<=12?d.map(x=>({x:x.x,t:'T'+Number(x.m.slice(5))})):d.filter((x,i)=>!i||x.m.slice(0,4)!==d[i-1].m.slice(0,4)).map(x=>({x:x.x,t:x.m.slice(0,4)}));
+  if(n>12)lab=lab.filter((l,i)=>!lab[i+1]||lab[i+1].x-l.x>=12);
+  const grad=(id,o)=>`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100"><stop offset="${z}%" stop-color="#16a34a" stop-opacity="${o}"/><stop offset="${z}%" stop-color="#b42318" stop-opacity="${o}"/></linearGradient>`;
+  return `<div class="pchead"><b>Lợi nhuận luỹ kế</b><span id="pcRead">${pcRead(d[n-1])}</span></div>
+    <div class="pc" onpointermove="pcMove(event,this)" onpointerdown="pcMove(event,this)" onpointerleave="pcShow(_pc.length-1)">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs>${grad('pcF','.1')}${grad('pcS','1')}</defs>
+        <polygon fill="url(#pcF)" points="${d[0].x},${z} ${pt} ${d[n-1].x},${z}"/>
+        <line x1="0" x2="100" y1="${z}" y2="${z}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
+        <polyline fill="none" stroke="url(#pcS)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="${pt}"/></svg>
+      <i id="pcLine" style="left:${d[n-1].x}%"></i><i id="pcDot" class="${d[n-1].cum<0?'neg':''}" style="left:${d[n-1].x}%;top:${d[n-1].y}%"></i>
+    </div>
+    <div class="pclab">${lab.map(l=>`<span style="left:${l.x}%;transform:translateX(-${l.x}%)">${l.t}</span>`).join('')}</div>`;
+}
+function pcRead(x){return `${esc(isoToMy(x.m))} <b class="${x.cum<0?'neg':'pos'}">${profitVi(x.cum)} ₫</b>`;}
+function pcShow(i){const x=_pc[i],r=$('#pcRead');if(!x||!r)return;r.innerHTML=pcRead(x);
+  $('#pcLine').style.left=x.x+'%';const o=$('#pcDot');o.style.left=x.x+'%';o.style.top=x.y+'%';o.className=x.cum<0?'neg':'';}
+function pcMove(e,el){const b=el.getBoundingClientRect(),n=_pc.length;pcShow(Math.max(0,Math.min(n-1,Math.round((e.clientX-b.left)/b.width*(n-1)))));}
 /* ---------- Khách của nhà đang mở: biển số xe + ảnh CCCD, nhóm theo phòng ---------- */
 function guestList(h){const out=[];(h.contracts||[]).forEach(ct=>{if(isEnded(ct))return;
   const room=(h.rooms||[]).find(r=>r.id===ct.roomId);
