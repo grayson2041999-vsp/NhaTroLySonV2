@@ -1904,7 +1904,7 @@ function renderTkHome(c,h){
       ${cf.length?`<span class="sub">${ist('','calendar','Luỹ kế '+cf.length+' tháng',cf.length+' tháng')}</span>${cfSpark(cf)}`:''}
     </button>
     <div class="tktiles">
-      ${tile('khach','users','Khách',g.length,(xe?ist('','car',xe+' xe',xe):'')+(thieu?ist('bad','image-off',thieu+' khách thiếu ảnh CCCD',thieu):''))}
+      ${tile('khach','users','Khách',g.length,(xe?ist('','motorbike',xe+' xe',xe):'')+(thieu?ist('bad','image-off',thieu+' khách thiếu ảnh CCCD',thieu):''))}
       ${tile('thietbi','wrench','Thiết bị',devs.length,due?ist('warn','circle-alert',due+' thiết bị đến hạn bảo dưỡng',due):'')}
       ${tile('ketthuc','archive','Kết thúc',ended,'')}
     </div>`;
@@ -2068,12 +2068,12 @@ function renderGuests(box){
   const q=(APP.tkSearch||'').trim().toLowerCase();
   const list=(f==='xe'?xe:f==='thieu'?thieu:all).filter(g=>!q||g.name.toLowerCase().includes(q)||g.bienso.toLowerCase().includes(q));
   const by={};list.forEach(g=>(by[g.room]=by[g.room]||[]).push(g));
-  const rows=Object.keys(by).sort((a,b)=>a.localeCompare(b,'vi',{numeric:true})).map(rn=>istRoomHead(rn,ist('',f==='xe'?'car':'users',by[rn].length+(f==='xe'?' xe':' khách'),by[rn].length))+
-    by[rn].sort((a,b)=>a.name.localeCompare(b.name,'vi')).map(g=>`<tr><td>${esc(g.name)}</td><td>${g.bienso?ist('','car','Biển số '+g.bienso,g.bienso):''}</td><td>${g.photo
+  const rows=Object.keys(by).sort((a,b)=>a.localeCompare(b,'vi',{numeric:true})).map(rn=>istRoomHead(rn,ist('',f==='xe'?'motorbike':'users',by[rn].length+(f==='xe'?' xe':' khách'),by[rn].length))+
+    by[rn].sort((a,b)=>a.name.localeCompare(b.name,'vi')).map(g=>`<tr><td>${esc(g.name)}</td><td>${g.bienso?ist('','motorbike','Biển số '+g.bienso,g.bienso):''}</td><td>${g.photo
       ?`<button class="khb" title="Xem ảnh CCCD" aria-label="Xem ảnh CCCD của ${esc(g.name)}" onclick="viewGuestPhoto('${g.ctId}',${g.i})"><i data-lucide="contact"></i></button>`
       :`<button class="khb bad" title="Thiếu ảnh CCCD, bấm để thêm" aria-label="Thêm ảnh CCCD cho ${esc(g.name)}" onclick="contractForm('${g.type}','${g.ctId}')"><i data-lucide="image-off"></i></button>`}</td></tr>`).join('')).join('');
   const b=(k,inner)=>`<button aria-pressed="${f===k}" onclick="setKhFilter('${k}')">${inner}</button>`;
-  box.innerHTML=`<div class="rfil" style="margin-bottom:12px">${b('',ist('','users','Tất cả khách',all.length))}${b('xe',ist('','car','Khách có xe',xe.length))}${thieu.length?b('thieu',ist('bad','image-off','Thiếu ảnh CCCD',thieu.length)):''}</div>
+  box.innerHTML=`<div class="rfil" style="margin-bottom:12px">${b('',ist('','users','Tất cả khách',all.length))}${b('xe',ist('','motorbike','Khách có xe',xe.length))}${thieu.length?b('thieu',ist('bad','image-off','Thiếu ảnh CCCD',thieu.length)):''}</div>
     <div class="tablewrap"><table class="kh-table"><colgroup><col><col style="width:134px"><col style="width:52px"></colgroup>
       <tbody>${rows||`<tr><td colspan="3" class="muted" style="text-align:center;padding:16px">Không có khách phù hợp</td></tr>`}</tbody></table></div>`;
 }
@@ -3701,8 +3701,13 @@ function ntLoading(on){ const el=document.getElementById('ntLoad'); if(!el)retur
 }
 /* ---------- Lucide icons: tự vẽ lại mỗi khi giao diện đổi ---------- */
 let _licT=null,_licObs=null;
+/* Lucide 0.400 chưa có icon xe máy: thêm hình "motorbike" từ bản Lucide mới */
+let _icons=null;
+function lucideIcons(){if(!_icons){const p=d=>['path',{d}],w=cx=>['circle',{cx,cy:'17',r:'3'}];
+  _icons=Object.assign({},lucide.icons,{Motorbike:['svg',lucide.icons.Wrench[1],[p('m18 14-1-3'),p('m3 9 6 2a2 2 0 0 1 2-2h2a2 2 0 0 1 1.99 1.81'),p('M8 17h3a1 1 0 0 0 1-1 6 6 0 0 1 6-6 1 1 0 0 0 1-1v-.75A5 5 0 0 0 17 5'),w('19'),w('5')]]});}
+  return _icons;}
 function ntIcons(){ clearTimeout(_licT); _licT=setTimeout(()=>{
-  try{ if(window.lucide){ if(_licObs)_licObs.disconnect(); lucide.createIcons(); if(_licObs)_licObs.observe(document.documentElement,{childList:true,subtree:true}); } }catch(e){}
+  try{ if(window.lucide){ if(_licObs)_licObs.disconnect(); lucide.createIcons({icons:lucideIcons()}); if(_licObs)_licObs.observe(document.documentElement,{childList:true,subtree:true}); } }catch(e){}
 }, 40); }
 try{ _licObs=new MutationObserver(ntIcons); _licObs.observe(document.documentElement,{childList:true,subtree:true}); }catch(e){}
 ntIcons();
