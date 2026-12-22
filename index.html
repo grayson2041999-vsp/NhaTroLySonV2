@@ -508,6 +508,13 @@ body{font-weight:500}
 .fseg{display:flex;background:var(--surface-2);border-radius:10px;padding:4px;margin-bottom:12px}
 .fseg button{flex:1;min-height:44px;border:0;border-radius:7px;background:none;color:var(--muted);font:inherit;font-weight:700}
 .fseg button[aria-pressed=true]{background:#fff;color:var(--primary-dark)}
+.mpyear{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.mpyear b{font-size:18px}.mpyear .iact{width:44px;height:44px}
+.mpgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mpgrid button{min-height:60px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text);font:inherit;font-weight:700;line-height:1.3}
+.mpgrid small{display:block;font-size:12px;font-weight:500;color:var(--muted)}
+.mpgrid button:hover{background:var(--surface-2)}.mpgrid .now{border-color:var(--primary)}
+.mpgrid [aria-pressed=true],.mpgrid [aria-pressed=true]:hover{background:var(--primary);border-color:var(--primary);color:#fff}.mpgrid [aria-pressed=true] small{color:#fff}
+.mpin{cursor:pointer}
 .rfil{display:flex;gap:8px;overflow-x:auto;margin-bottom:4px;scrollbar-width:none}
 .rfil button{flex:none;min-height:44px;padding:0 14px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--muted);font:inherit;font-size:14px;font-weight:600}
 .rfil button[aria-pressed=true]{background:var(--primary-light);border-color:var(--primary);color:var(--primary-dark)}
@@ -1262,7 +1269,7 @@ function openQuickAdd(){const hs=STORE.houses();const id=curHouseId();
     <button class="drow" onclick="quickAdd('chi')"><i data-lucide="trending-down"></i><b class="g">Ghi chi</b><i data-lucide="chevron-right"></i></button>
     <button class="drow" onclick="quickAdd('hopdong')"><i data-lucide="file-text"></i><b class="g">Thêm hợp đồng</b><i data-lucide="chevron-right"></i></button>`});}
 function quickAdd(what){const id=$('#qaHouse').value;
-  if(what!=='hopdong'&&!STORE.activeMonth()){closeModal();goSystem();toast('Chọn tháng thao tác trước','err');return;}
+  if(what!=='hopdong'&&!STORE.activeMonth()){closeModal();pickActiveMonth();return;}
   closeModal();APP.houseId=id;APP.lastHouse=id;
   if(what==='hopdong')chooseContractType();else financeForm(what);}
 function openMore(){const h=STORE.house(curHouseId());
@@ -1292,7 +1299,7 @@ function renderRooms(c){
   const chip=(k,l)=>`<button aria-pressed="${f===k}" onclick="setRoomFilter('${k}')">${l}</button>`;
   c.innerHTML=`<div class="dfilter">
       <select aria-label="Chọn nhà" onchange="setDashHouse(this.value)"><option value="">Tất cả nhà</option>${all.map(h=>`<option value="${h.id}" ${h.id===APP.dashHouse?'selected':''}>${esc(h.name)}</option>`).join('')}</select>
-      <button onclick="goSystem()" aria-label="Đổi tháng thao tác">${am?'Tháng '+esc(isoToMy(am)):'Chọn tháng'}<i data-lucide="chevron-down"></i></button></div>
+      <button onclick="pickActiveMonth()" aria-label="Đổi tháng thao tác">${am?'Tháng '+esc(isoToMy(am)):'Chọn tháng'}<i data-lucide="chevron-down"></i></button></div>
     <div class="rfil">${chip('','Tất cả '+flat.length)}${chip('free','Còn chỗ '+nFree)}${am?chip('owe','Chưa đóng '+nOwe):''}</div>
     ${data.map(({h,rooms})=>{
       const show=rooms.filter(o=>f==='free'?o.x.free:f==='owe'?o.x.owe:true);
@@ -1406,7 +1413,7 @@ function renderEntry(c){
       <div class="dnote">Tháng ${isoToMy(pick)}: thu ${money(p.thu)} · chi ${money(p.chi)}</div>`;}
   c.innerHTML=`<div class="dfilter">
       <select aria-label="Chọn nhà" onchange="setDashHouse(this.value)"><option value="">Tất cả nhà</option>${all.map(h=>`<option value="${h.id}" ${h.id===APP.dashHouse?'selected':''}>${esc(h.name)}</option>`).join('')}</select>
-      <button onclick="goSystem()" aria-label="Đổi tháng thao tác">${am?'Tháng '+esc(isoToMy(am)):'Chọn tháng'}<i data-lucide="chevron-down"></i></button></div>
+      <button onclick="pickActiveMonth()" aria-label="Đổi tháng thao tác">${am?'Tháng '+esc(isoToMy(am)):'Chọn tháng'}<i data-lucide="chevron-down"></i></button></div>
     <div class="kpis">
       <div class="dcard"><div class="kpi-l">Lợi nhuận tháng</div><div class="kpi-n ${profit>=0?'pos':'neg'}">${am?profitVi(profit)+' ₫':'—'}</div><div class="kpi-s">Thu ${money(rev)}<br>Chi ${money(cost)}</div></div>
       <div class="dcard"><div class="kpi-l">Chưa đóng</div><div class="kpi-n">${am?owe.length:'—'} <small>/ ${total}</small></div><div class="kpi-s">khách và phòng</div></div>
@@ -1569,10 +1576,7 @@ function renderSystem(c){const houses=STORE.houses();const am=STORE.activeMonth(
   c.innerHTML=`
     <div class="stat">
       <div class="row1"><span class="lbl">Tháng đang thao tác</span></div>
-      <div class="row" style="align-items:flex-end;margin-top:4px">
-        <div class="field" style="margin:0"><input id="amInput" inputmode="numeric" placeholder="MM/YYYY" maxlength="7" oninput="this.value=maskMy(this.value)" value="${esc(isoToMy(am))}"></div>
-        <button class="btn" style="flex:0 0 auto" onclick="saveActiveMonth()">Lưu</button>
-      </div>
+      <div class="dfilter" style="margin:4px 0 0"><button onclick="pickActiveMonth()" aria-label="Đổi tháng thao tác">${am?'Tháng '+esc(isoToMy(am)):'Chọn tháng'}<i data-lucide="chevron-down"></i></button></div>
       <div class="hint">Mọi khoản thu / chi sẽ được nhập vào tháng này.</div>
     </div>
     <div class="sectitle">Danh sách nhà</div>
@@ -1655,8 +1659,8 @@ function houseForm(id){
         <button type="button" class="btn sec sm" onclick="signManager()"><i data-lucide="pen-line"></i> Ký tên</button>
         <div class="hint">Chữ ký này sẽ tự động gắn vào mọi hợp đồng của nhà.</div></div>
       <div class="sectitle">Thời hạn hợp đồng của nhà</div>
-      <div class="grid2"><div class="field"><label>Từ tháng/năm</label><input id="f_cs" inputmode="numeric" placeholder="MM/YYYY" maxlength="7" oninput="this.value=maskMy(this.value)" value="${esc(isoToMy(h.contractStart))}"></div>
-        <div class="field"><label>Đến tháng/năm</label><input id="f_ce" inputmode="numeric" placeholder="MM/YYYY" maxlength="7" oninput="this.value=maskMy(this.value)" value="${esc(isoToMy(h.contractEnd))}"></div></div>
+      <div class="grid2"><div class="field"><label>Từ tháng/năm</label><input id="f_cs" readonly class="mpin" placeholder="Chọn tháng" onclick="pickMonthInto(this,'Từ tháng',true)" onkeydown="if(event.key==='Enter')this.click()" value="${esc(isoToMy(h.contractStart))}"></div>
+        <div class="field"><label>Đến tháng/năm</label><input id="f_ce" readonly class="mpin" placeholder="Chọn tháng" onclick="pickMonthInto(this,'Đến tháng',true)" onkeydown="if(event.key==='Enter')this.click()" value="${esc(isoToMy(h.contractEnd))}"></div></div>
       <div class="sectitle">Thiết lập chi tiết</div>
       <div class="editboxes">
         <button type="button" class="ebox" onclick="openContractClauses()"><i data-lucide="file-text"></i><span>Hợp đồng với khách hàng</span></button>
@@ -1941,7 +1945,7 @@ function cfForm(id){
   const r=editing?JSON.parse(JSON.stringify(cf.find(x=>x.id===id))):{id:uid(),month:'',revenue:'',cost:''};
   const body=`
     <div class="field"><label>Tháng (MM/YYYY) <span class="req">*</span></label>
-      <input id="cfMonth" inputmode="numeric" value="${esc(r.month?isoToMy(r.month):'')}" placeholder="VD: 06/2026" oninput="this.value=maskMy(this.value)"></div>
+      <input id="cfMonth" readonly class="mpin" onclick="pickMonthInto(this,'Chọn tháng')" onkeydown="if(event.key==='Enter')this.click()" value="${esc(r.month?isoToMy(r.month):'')}" placeholder="Chọn tháng"></div>
     <div class="field"><label>Doanh thu (₫)</label>
       <input id="cfRev" data-money inputmode="numeric" value="${esc(maskThousand(r.revenue))}" placeholder="0"></div>
     <div class="field"><label>Chi phí (₫)</label>
@@ -2297,8 +2301,29 @@ function saveContract(type,editing){
 
 /* ============================================================ THÁNG · KHOÁ ============================================================ */
 function pushSettings(){enqueueOp({entity:'settings',type:'set',activeMonth:STORE.activeMonth()});}
-function saveActiveMonth(){const m=myToIso($('#amInput').value);if(m===null){toast('Tháng/năm không hợp lệ (MM/YYYY)','err');return;}
-  STORE.setActiveMonth(m);pushSettings();toast('Đã đặt tháng thao tác','ok');render();}
+/* Bảng chọn tháng dùng chung: bấm năm để chuyển, bấm tháng để chọn. Mở ở lớp modal 2 nên không mất form bên dưới */
+function pickMonth({title,value,onPick,hint,clear,mark}){
+  const n=new Date(),now=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');
+  let y=Number((value||now).slice(0,4));
+  const choose=v=>{closeModal2();onPick(v);};
+  const draw=m=>{const b=$('.modal-body',m);
+    b.innerHTML=`<div class="mpyear"><button type="button" class="iact" data-y="-1" aria-label="Năm trước"><i data-lucide="chevron-left"></i></button><b aria-live="polite">${y}</b><button type="button" class="iact" data-y="1" aria-label="Năm sau"><i data-lucide="chevron-right"></i></button></div>
+      <div class="mpgrid">${Array.from({length:12},(_,k)=>{const v=y+'-'+String(k+1).padStart(2,'0');const tag=mark?mark(v):'';
+        return `<button type="button" data-m="${v}" aria-pressed="${v===value}"${v===now?' class="now"':''}>Tháng ${k+1}${tag||v===now?`<small>${tag||'Tháng này'}</small>`:''}</button>`;}).join('')}</div>
+      ${hint?`<div class="hint" style="margin-top:12px">${hint}</div>`:''}
+      ${clear&&value?'<button type="button" class="btn sec block" style="margin-top:12px" data-m="">Bỏ chọn tháng</button>':''}`;
+    b.querySelectorAll('[data-y]').forEach(e=>e.onclick=()=>{const d=e.dataset.y;y+=Number(d);draw(m);$(`[data-y="${d}"]`,m).focus();});
+    b.querySelectorAll('[data-m]').forEach(e=>e.onclick=()=>choose(e.dataset.m));};
+  openModal2({title,bodyHTML:'',onMount:draw});}
+function pickActiveMonth(){const hs=STORE.houses();
+  pickMonth({title:'Chọn tháng thao tác',value:STORE.activeMonth(),
+    hint:'Khoản thu chi mới sẽ ghi vào tháng này. Tháng này dùng chung cho mọi tài khoản.',
+    mark:v=>hs.length&&hs.every(h=>isMonthLocked(h,v))?'Đã khoá':'',
+    onPick:setActiveMonthTo});}
+function setActiveMonthTo(m){if(!m||m===STORE.activeMonth())return;
+  STORE.setActiveMonth(m);pushSettings();APP.dashPick='';toast('Đã chuyển sang tháng '+isoToMy(m),'ok');render();}
+/* Ô tháng trong form: bấm vào để chọn thay vì gõ */
+function pickMonthInto(el,title,clear){pickMonth({title,value:myToIso(el.value)||'',clear,onPick:v=>{el.value=isoToMy(v);}});}
 /* ----- Khoá tháng: chốt chặn dùng chung cho mọi thao tác thu/chi ----- */
 function isMonthLocked(h,month){return !!(h&&month&&(h.lockedMonths||[]).includes(month));}
 function isAdmin(){return !!(NT.user&&NT.user.role==='admin');}
@@ -2364,8 +2389,8 @@ function financeTargets(h){const out=[];const sm=shortNameMap(h);
 /* ----- Tab Doanh thu / Chi phí ----- */
 function renderFinanceTab(c,h,kind){
   const am=STORE.activeMonth();const title=kind==='thu'?'Doanh thu':'Chi phí';
-  if(!am){c.innerHTML=`<div class="placeholder-tab"><div class="ic"><i data-lucide="calendar"></i></div><h2 style="margin:0 0 6px">${title}</h2><p>Chưa chọn tháng thao tác.<br>Vào <b>Quản lý hệ thống</b> để chọn tháng.</p>
-    <button class="btn ghost" style="margin-top:10px" onclick="goSystem()">Mở Quản lý hệ thống</button></div>`;return;}
+  if(!am){c.innerHTML=`<div class="placeholder-tab"><div class="ic"><i data-lucide="calendar"></i></div><h2 style="margin:0 0 6px">${title}</h2><p>Chưa chọn tháng thao tác.</p>
+    <button class="btn" style="margin-top:10px" onclick="pickActiveMonth()">Chọn tháng</button></div>`;return;}
   const locked=(h.lockedMonths||[]).includes(am);
   const allList=(h.finance||[]).filter(e=>e.month===am&&e.kind===kind).sort((a,b)=>(Number(a.ts)||0)-(Number(b.ts)||0));
   // Lọc theo người nhập (cột "Nhập"): rỗng = hiển thị tất cả
