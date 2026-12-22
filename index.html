@@ -153,7 +153,6 @@ th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--border)}
 th{background:#f8fafc;font-size:12px;text-transform:uppercase;letter-spacing:.3px;color:var(--muted);position:sticky;top:0}
 tr:last-child td{border-bottom:none}
 .dev-table{min-width:0;width:100%;table-layout:fixed}
-.dev-table .d-cost{white-space:nowrap;text-align:right}
 .dev-table .d-date{white-space:nowrap}
 /* Bảng Hợp đồng: vừa khít bề ngang, không cuộn ngang */
 .hd-table{min-width:0;width:100%;table-layout:fixed}
@@ -183,7 +182,6 @@ tr:last-child td{border-bottom:none}
   /* ===== Bảng lịch sử bảo dưỡng (tab Thiết bị) ===== */
   .dev-table th,.dev-table td{padding:7px 6px;word-break:break-word;font-size:13px;vertical-align:top}
   .dev-table .d-date{width:92px}
-  .dev-table .d-cost{width:74px}
   .dev-table .d-act{width:52px}
   .hd-table th,.hd-table td{padding:8px 5px;font-size:13px}
   .hd-table .c-cccd{width:92px}
@@ -2700,7 +2698,6 @@ function viewNote(id){const h=STORE.house(APP.houseId);const e=(h.finance||[]).f
 function fmtDateTimeVi(s){if(!s)return '—';const m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
   if(!m)return s;let o=(+m[3])+'/'+m[2]+'/'+m[1];if(m[4])o+=' '+m[4]+':'+m[5];return o;}
 function nowLocalDT(){const d=new Date();const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());}
-function deviceLogCost(d){return (d.logs||[]).reduce((s,l)=>s+(Number(l.cost)||0),0);}
 function deviceLastTs(d){let m='';(d.logs||[]).forEach(l=>{if(l.ts&&String(l.ts)>m)m=String(l.ts);});return m;}
 function _monthsSince(ts){if(!ts)return 1e9;const d=new Date(ts);if(isNaN(d))return 1e9;return (Date.now()-d.getTime())/2629800000;}
 function deviceOverdue(d){const cyc=Number(d.cycleMonths)||0;if(!cyc)return false;const ts=deviceLastTs(d);if(!ts)return true;const due=new Date(ts);if(isNaN(due))return false;due.setDate(due.getDate()+cyc);return Date.now()>due.getTime();}
@@ -2709,12 +2706,11 @@ function setDevLogOpen(k){APP.devLogOpen=(APP.devLogOpen===k?'':k);renderTkBody(
 function renderTabThietBi(c,h){
   h.devices=h.devices||[];
   const devs=h.devices.slice().sort((a,b)=>{const oa=deviceOverdue(a)?0:1,ob=deviceOverdue(b)?0:1;if(oa!==ob)return oa-ob;return _monthsSince(deviceLastTs(b))-_monthsSince(deviceLastTs(a));});
-  const grandTotal=devs.reduce((s,d)=>s+deviceLogCost(d),0);
-  let body=`<div class="mrow" style="margin-bottom:12px">${ist('','wrench',devs.length+' thiết bị',devs.length)}${ist('','receipt','Tổng chi phí bảo dưỡng',money(grandTotal))}</div>
+  let body=`<div class="mrow" style="margin-bottom:12px">${ist('','wrench',devs.length+' thiết bị',devs.length)}</div>
     <button class="fab" title="Thêm thiết bị" aria-label="Thêm thiết bị" onclick="deviceForm()"><i data-lucide="plus"></i></button>`;
   if(!devs.length){ body+=`<div class="empty"><div class="ic"><i data-lucide="wrench"></i></div>Chưa có thiết bị</div>`; c.innerHTML=body; return; }
   devs.forEach(d=>{
-    const open=(APP.devOpen===d.id);const lastTs=deviceLastTs(d);const overdue=deviceOverdue(d);const cyc=Number(d.cycleMonths)||0;const cnt=(d.logs||[]).length;const tot=deviceLogCost(d);
+    const open=(APP.devOpen===d.id);const lastTs=deviceLastTs(d);const overdue=deviceOverdue(d);const cyc=Number(d.cycleMonths)||0;
     const lastLine=ist(overdue?'warn':'','calendar-check',overdue?'Đến hạn bảo dưỡng':'Bảo dưỡng gần nhất',lastTs?isoToDmy(lastTs):'—');
     let expanded='';
     if(open){
@@ -2722,12 +2718,12 @@ function renderTabThietBi(c,h){
       let logHtml;
       if(logs.length){
         logHtml=`<div class="tablewrap" style="margin-top:8px"><table class="dev-table">
-          <thead><tr><th>Nội dung</th><th class="d-date">Ngày</th><th class="d-cost">Chi phí</th></tr></thead>
+          <thead><tr><th>Nội dung</th><th class="d-date">Ngày</th></tr></thead>
           <tbody>${logs.map(l=>{const lk=d.id+'#'+l.id;const lo=(APP.devLogOpen===lk);
             return `<tr class="finrow${lo?' open':''}" onclick="event.stopPropagation();setDevLogOpen('${lk}')" style="cursor:pointer">
               <td>${esc(l.content||'')}${l.note?`<div class="muted" style="font-size:12px">${esc(l.note)}</div>`:''}${l.userName?`<div class="muted" style="font-size:12px">— ${esc(l.userName)}</div>`:''}</td>
-              <td class="d-date">${esc(isoToDmy(l.ts))}</td><td class="d-cost">${money(l.cost)}</td></tr>`+
-              (lo?`<tr class="finact"><td colspan="3" style="padding-top:2px"><div style="display:flex;gap:8px;justify-content:flex-end">
+              <td class="d-date">${esc(isoToDmy(l.ts))}</td></tr>`+
+              (lo?`<tr class="finact"><td colspan="2" style="padding-top:2px"><div style="display:flex;gap:8px;justify-content:flex-end">
                 <button class="btn sec sm" onclick="event.stopPropagation();deviceLogForm('${d.id}','${l.id}')"><i data-lucide="pencil"></i> Sửa</button>
                 <button class="btn danger sm" onclick="event.stopPropagation();deleteDeviceLog('${d.id}','${l.id}')"><i data-lucide="trash-2"></i> Xoá</button></div></td></tr>`:'');}).join('')}</tbody></table></div>`;
       } else { logHtml=`<div class="muted" style="font-size:13px;margin-top:8px">Chưa bảo dưỡng</div>`; }
@@ -2744,7 +2740,7 @@ function renderTabThietBi(c,h){
         <i data-lucide="${overdue?'circle-alert':'wrench'}" style="color:var(${overdue?'--warn-ink':'--muted'})" aria-label="${overdue?'Đến hạn bảo dưỡng':'Thiết bị'}"></i>
         <div style="flex:1;min-width:0">
           <div style="font-weight:700">${esc(d.name||'')}</div>
-          <div class="mrow" style="margin-top:4px">${lastLine}${cyc?ist('','repeat','Chu kỳ '+cyc+' ngày',cyc):''}${cnt?ist('','receipt',cnt+' lần bảo dưỡng',money(tot)):''}</div>
+          <div class="mrow" style="margin-top:4px">${lastLine}${cyc?ist('','repeat','Chu kỳ '+cyc+' ngày',cyc):''}</div>
         </div>
         <i data-lucide="${open?'chevron-up':'chevron-down'}" style="color:var(--muted)"></i>
       </div>${expanded}</div>`;
@@ -2786,15 +2782,13 @@ function doDeleteDevice(id){const h=STORE.house(APP.houseId);h.devices=(h.device
 /* ----- Thêm/sửa lịch sử sửa chữa/bảo dưỡng ----- */
 function deviceLogForm(devId,logId){
   const h=STORE.house(APP.houseId);const d=(h.devices||[]).find(x=>x.id===devId);if(!d)return;d.logs=d.logs||[];
-  const editing=!!logId;const l=editing?JSON.parse(JSON.stringify(d.logs.find(x=>x.id===logId))):{id:uid(),content:'',ts:nowLocalDT(),cost:'',note:''};
+  const editing=!!logId;const l=editing?JSON.parse(JSON.stringify(d.logs.find(x=>x.id===logId))):{id:uid(),content:'',ts:nowLocalDT(),note:''};
   const body=`
     <div class="hint" style="margin-top:0">Thiết bị: <b>${esc(d.name||'')}</b></div>
     <div class="field"><label>Nội dung <span class="req">*</span></label>
       <input id="lContent" value="${esc(l.content||'')}" placeholder="VD: Thay dây curoa, vệ sinh lồng giặt"></div>
     <div class="field"><label>Ngày (ngày/tháng/năm)</label>
       <input id="lTs" type="date" value="${esc((l.ts||'').slice(0,10))}"></div>
-    <div class="field"><label>Chi phí (₫)</label>
-      <input id="lCost" data-money inputmode="numeric" value="${esc(maskThousand(l.cost))}" placeholder="VD: 200.000"></div>
     <div class="field"><label>Ghi chú</label>
       <textarea id="lNote" rows="2" style="resize:vertical">${esc(l.note||'')}</textarea></div>`;
   openModal({title:(editing?'Sửa ':'Thêm ')+'bảo dưỡng',bodyHTML:body,
@@ -2804,8 +2798,7 @@ function deviceLogForm(devId,logId){
 function saveDeviceLog(devId,logId,editing){
   const h=STORE.house(APP.houseId);const d=(h.devices||[]).find(x=>x.id===devId);if(!d)return;d.logs=d.logs||[];
   const content=$('#lContent').value.trim();if(!content){toast('Nhập nội dung','err');return;}
-  const cost=($('#lCost').value||'').replace(/[^\d]/g,'');
-  const log={id:logId,content,ts:$('#lTs').value||'',cost,note:$('#lNote').value.trim(),userName:curUserName()||'',tsEntered:Date.now()};
+  const log={id:logId,content,ts:$('#lTs').value||'',note:$('#lNote').value.trim(),userName:curUserName()||'',tsEntered:Date.now()};
   if(editing){const idx=d.logs.findIndex(x=>x.id===logId);if(idx>=0)d.logs[idx]=log;}else d.logs.push(log);
   STORE.save();enqueueDeviceUpsert(devId);closeModal();toast('Đã lưu','ok');render();
 }
@@ -3455,7 +3448,7 @@ async function ntPullAll(){
        breakdown:f.breakdown||null,
        ts:f.created_at?new Date(f.created_at).getTime():Date.now()}));
     const devs=(D[h.id]||[]).map(d=>({id:d.id,name:d.name||'',info:d.info||'',cycleMonths:d.cycle_months||'',
-       logs:(L[d.id]||[]).map(l=>({id:l.id,content:l.content||'',ts:l.log_date||'',cost:l.cost==null?'':String(l.cost),note:l.note||'',userName:l.user_name||'',tsEntered:l.created_at?new Date(l.created_at).getTime():Date.now()})).sort((a,b)=>(a.tsEntered||0)-(b.tsEntered||0))}));
+       logs:(L[d.id]||[]).map(l=>({id:l.id,content:l.content||'',ts:l.log_date||'',note:l.note||'',userName:l.user_name||'',tsEntered:l.created_at?new Date(l.created_at).getTime():Date.now()})).sort((a,b)=>(a.tsEntered||0)-(b.tsEntered||0))}));
     return {id:h.id,name:h.name||'',address:h.address||'',
       manager:{name:h.manager_name||'',birthYear:h.manager_birth_year||'',signature:mkImg(h.manager_signature_url)},
       contractStart:h.contract_start||'',contractEnd:h.contract_end||'',
@@ -3534,7 +3527,7 @@ async function ntApplyOp(op){
     const d=op.device, hid=op.houseId;
     let r=await SB.from('nt_devices').upsert({id:d.id,house_id:hid,name:d.name||null,info:d.info||null,cycle_months:d.cycleMonths||null}); if(r.error)throw r.error;
     r=await SB.from('nt_maintenance_logs').delete().eq('device_id',d.id); if(r.error)throw r.error;
-    if((d.logs||[]).length){ r=await SB.from('nt_maintenance_logs').insert(d.logs.map(l=>{const o={id:l.id,device_id:d.id,content:l.content||null,log_date:l.ts||null,cost:numOrNull(l.cost),note:l.note||null,user_name:l.userName||null};if(l.tsEntered)o.created_at=new Date(Number(l.tsEntered)).toISOString();return o;})); if(r.error)throw r.error; }
+    if((d.logs||[]).length){ r=await SB.from('nt_maintenance_logs').insert(d.logs.map(l=>{const o={id:l.id,device_id:d.id,content:l.content||null,log_date:l.ts||null,note:l.note||null,user_name:l.userName||null};if(l.tsEntered)o.created_at=new Date(Number(l.tsEntered)).toISOString();return o;})); if(r.error)throw r.error; }
     await ntLog('update','device',d.id,hid,'Cập nhật thiết bị '+(d.name||''));
   }
   else if(op.entity==='device'&&op.type==='delete'){
